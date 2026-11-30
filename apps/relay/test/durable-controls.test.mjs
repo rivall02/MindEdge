@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict'
 import http from 'node:http'
 import { describe, it } from 'node:test'
-import { InMemoryAuditLog } from '../src/audit-log.js'
-import { PostgresAuditLog, sanitiseDetails } from '../src/postgres/postgres-audit-log.js'
-import { PostgresRateLimiter } from '../src/postgres/postgres-rate-limiter.js'
-import { createRelayServer } from '../src/server.js'
-import { InMemoryRelayStore } from '../src/relay-store.js'
-import { EndpointAuthenticator } from '../src/endpoint-authenticator.js'
+import { InMemoryAuditLog } from '../dist/audit-log.js'
+import { PostgresAuditLog, sanitiseDetails } from '../dist/postgres/postgres-audit-log.js'
+import { PostgresRateLimiter } from '../dist/postgres/postgres-rate-limiter.js'
+import { createRelayServer } from '../dist/server.js'
+import { InMemoryRelayStore } from '../dist/relay-store.js'
+import { EndpointAuthenticator } from '../dist/endpoint-authenticator.js'
 
 // ---------------------------------------------------------------------------
 // InMemoryAuditLog
