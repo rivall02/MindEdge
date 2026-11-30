@@ -33,7 +33,7 @@ This plan is implementation-ready sequencing, not authorization to start product
 - Local report generation and redaction.
 - No remote execution yet.
 
-**Progress:** In progress. The .NET 10 connector now implements the V-01 permission-boundary baseline, a persistent non-secret device identity, an atomically persisted versioned project allow-list, and scoped Git metadata observation. Canonical path checks, drive-root/network-path rejection, traversal prevention, capability checks, unknown-project rejection, and reparse-point guards are validated. File/process evidence, local report generation, redaction, OS-protected key material, and service packaging remain open.
+**Progress:** In progress. The .NET 10 connector implements the V-01 permission boundary, persistent device identity, atomically persisted allow-list, Git/file/process evidence, local canonical report generation, and secret redaction. Pairing private state and endpoint trust are Windows-DPAPI protected. The connector creates local one-time QR SVGs, performs ECDH P-256/HKDF-SHA-256 pairing with the PWA, encrypts reports using AES-256-GCM, polls the encrypted inbox, validates targeted expiring/idempotent commands, and enforces approval decisions for sensitive lifecycle actions. A generic local allow-listed executable adapter, safe pause/resume, force-stop fallback, and duration/RAM/battery guard exist. Installer/service packaging, verified real-agent adapters, CPU/network/thermal enforcement, signed updates, and independent security review remain open.
 
 **Exit:** Approved project visible; unapproved scope inaccessible.
 
@@ -45,7 +45,7 @@ This plan is implementation-ready sequencing, not authorization to start product
 - Device/project list and status screen.
 - Seven-day ciphertext retention.
 
-**Progress:** In progress. The relay core validates opaque protocol `1.0` envelopes, rejects replay/plaintext, enforces message-class retention, authenticates endpoints, exposes recipient-scoped HTTP transport, and supports email/password account, verification, recovery revocation, and two-endpoint one-time pairing primitives. Shared Web Crypto AES-256-GCM endpoint encryption authenticates routing metadata. The PWA now has an in-memory-key relay client, integrity-aware decryption, explicit HTTP failure mapping, and IndexedDB report caching. UI login/pairing/status wiring, persistent relay storage, and deployment remain open.
+**Progress:** In progress. The relay validates opaque protocol `1.0` envelopes, rejects replay/plaintext, enforces retention, authenticates hashed endpoint tokens, supports recipient-scoped HTTP transport, rate-limits requests, and persists prototype account/session/endpoint/ciphertext state atomically. It supports email/password registration, verification, recovery revocation, one-time QR pairing, ECDH public-key enrollment, generic notification/wake webhooks, and a Docker Compose self-hosting starter. Shared Web Crypto/.NET AES-256-GCM encrypts and authenticates routing metadata. The PWA has in-memory pairing keys, integrity-aware decrypt, ciphertext-only IndexedDB cache, auth/recovery views, QR/manual pairing, multiple session-only devices, report display, instruction sending, and WebAuthn user-verification before sensitive controls. PostgreSQL, durable quotas/audit, recovery keys, WebSocket transport, production email/provider integrations, and operational deployment evidence remain open.
 
 **Exit:** Mobile PWA displays a decrypted locally generated report while relay remains unable to read it.
 

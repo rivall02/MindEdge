@@ -14,4 +14,4 @@ Current guarantees:
 - authenticated HTTP endpoints bind sender identity and recipient inbox access;
 - request bodies are capped at 256 KiB and responses disable caching.
 
-Account authentication, pairing-driven endpoint registration, persistent PostgreSQL storage, WebSocket transport, quotas, and notifications remain to be implemented. HTTPS termination is expected at the deployment proxy.
+The relay also includes account authentication, pairing-driven endpoint registration, atomic prototype persistence, a rate-limit baseline, and generic notification/wake webhooks. PostgreSQL storage, WebSocket transport, durable abuse/audit controls, concrete delivery providers, and production deployment hardening remain open. HTTPS termination is expected at the deployment proxy.

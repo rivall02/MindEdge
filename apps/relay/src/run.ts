@@ -8,14 +8,42 @@ import { PersistentRelayStore } from './persistent-relay-store.js'
 import { createRelayServer, type TokenDelivery } from './server.js'
 import { GenericWebhookNotificationSink } from './notification-sink.js'
 import { WebhookWakeSink } from './wake-sink.js'
+import {
+  createDatabasePool,
+  runMigrations,
+  PostgresRelayStore,
+  PostgresAccountStore,
+  PostgresAuthenticatorStore,
+} from './postgres/index.js'
 
 const dataDirectory = resolve(process.env.MINDEDGE_RELAY_DATA ?? join(process.cwd(), '.mindedge-relay'))
 mkdirSync(dataDirectory, { recursive: true })
-const endpointFile = new JsonStateFile<EndpointAuthState>(join(dataDirectory, 'endpoints.json'))
-const accountFile = new JsonStateFile<AccountServiceState>(join(dataDirectory, 'accounts.json'))
-const authenticator = new EndpointAuthenticator(endpointFile.read(), (state) => endpointFile.write(state))
-const accounts = new AccountService(undefined, (accountId) => authenticator.revokeAccount(accountId), accountFile.read(), (state) => accountFile.write(state))
-const pairing = new PairingService(authenticator)
+
+let store: any
+let authenticator: any
+let accounts: any
+let pairing: any
+
+if (process.env.DATABASE_URL) {
+  console.log('MindEdge relay: initializing PostgreSQL persistence...')
+  const dbPool = createDatabasePool(process.env.DATABASE_URL)
+  const migrationsDir = resolve(join(process.cwd(), 'migrations'))
+  await runMigrations(dbPool, migrationsDir)
+  console.log('MindEdge relay: PostgreSQL migrations applied.')
+
+  store = new PostgresRelayStore(dbPool)
+  authenticator = new PostgresAuthenticatorStore(dbPool)
+  accounts = new PostgresAccountStore(dbPool)
+  pairing = new PairingService(authenticator)
+} else {
+  const endpointFile = new JsonStateFile<EndpointAuthState>(join(dataDirectory, 'endpoints.json'))
+  const accountFile = new JsonStateFile<AccountServiceState>(join(dataDirectory, 'accounts.json'))
+  authenticator = new EndpointAuthenticator(endpointFile.read(), (state) => endpointFile.write(state))
+  accounts = new AccountService(undefined, (accountId) => authenticator.revokeAccount(accountId), accountFile.read(), (state) => accountFile.write(state))
+  pairing = new PairingService(authenticator)
+  store = new PersistentRelayStore(join(dataDirectory, 'ciphertext-queue.json'))
+}
+
 const tokenDelivery = createTokenDelivery(dataDirectory)
 const notifications = process.env.MINDEDGE_NOTIFICATION_WEBHOOK
   ? new GenericWebhookNotificationSink(process.env.MINDEDGE_NOTIFICATION_WEBHOOK, process.env.MINDEDGE_NOTIFICATION_TOKEN)
@@ -23,7 +51,7 @@ const notifications = process.env.MINDEDGE_NOTIFICATION_WEBHOOK
 const wake = process.env.MINDEDGE_WAKE_WEBHOOK
   ? new WebhookWakeSink(process.env.MINDEDGE_WAKE_WEBHOOK, process.env.MINDEDGE_WAKE_TOKEN)
   : undefined
-const store = new PersistentRelayStore(join(dataDirectory, 'ciphertext-queue.json'))
+
 const server = createRelayServer({
   store,
   authenticator,

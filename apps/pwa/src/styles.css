@@ -108,7 +108,7 @@ button:focus-visible { outline: 3px solid rgba(255, 255, 255, 0.92); outline-off
 .password-field input { padding-right: 52px; }
 .password-field button { position: absolute; inset: 2px 2px auto auto; width: 44px; height: 44px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); cursor: pointer; }
 .password-field svg { width: 18px; height: 18px; }
-.access-card small { margin-top: -10px; color: var(--muted); font-size: 11px; line-height: 1.5; }
+.access-card small { margin-top: -10px; color: var(--muted); font-size: 12px; line-height: 1.5; }
 .form-message { margin: 16px 0 0; padding: 11px 12px; border: 1px solid var(--line); border-radius: 10px; font-size: 12px; line-height: 1.5; }
 .form-message.error { color: #ffd1ca; border-color: rgba(255, 117, 99, 0.55); background: rgba(181, 47, 47, 0.18); }
 .form-message.success { color: #b9f3e3; border-color: rgba(98, 210, 178, 0.45); background: rgba(42, 124, 102, 0.16); }
@@ -278,7 +278,7 @@ main { grid-column: 2; min-width: 0; padding: 34px 48px 48px; }
 .risk-label { display: block; margin-top: 17px; color: #ff7765; font-size: 12px; }
 .button-row { margin-top: 19px; }
 .primary-button, .secondary-button, .control-button { min-height: 46px; border-radius: 10px; cursor: pointer; }
-.primary-button { flex: 1; border: 0; background: linear-gradient(145deg, #ff6857, #db403d); color: #18090b; font-weight: 650; display: inline-flex; align-items: center; justify-content: center; gap: 8px; box-shadow: 0 10px 26px rgba(216, 64, 61, 0.25); }
+.primary-button { flex: 1; border: 0; background: linear-gradient(145deg, #ff6857, #db403d); color: #18090b; font-weight: 650; display: inline-flex; align-items: center; justify-content: center; gap: 8px; box-shadow: 0 10px 26px rgba(0, 0, 0, 0.22); }
 .primary-button svg { width: 16px; height: 16px; transition: transform 180ms ease; }
 .primary-button:hover svg { transform: translateX(2px); }
 .secondary-button { width: 100px; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.08); }
