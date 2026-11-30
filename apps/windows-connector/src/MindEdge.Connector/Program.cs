@@ -1,0 +1,274 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using MindEdge.Connector.Core.Evidence;
+using MindEdge.Connector.Core.Adapters;
+using MindEdge.Connector.Core.Identity;
+using MindEdge.Connector.Core.Projects;
+using MindEdge.Connector.Core.Reports;
+using MindEdge.Connector.Core.Security;
+using MindEdge.Connector.Core.Transport;
+using Net.Codecrete.QrCodeGenerator;
+
+var serializerOptions = new JsonSerializerOptions
+{
+    PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower,
+    WriteIndented = true,
+};
+serializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.SnakeCaseLower));
+
+var stateDirectory = Environment.GetEnvironmentVariable("MINDEDGE_STATE_DIR")
+    ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "MindEdge", "Connector");
+var pathPolicy = new ProjectPathPolicy();
+var pendingPairingStore = new ProtectedStateStore<PendingPairing>(Path.Combine(stateDirectory, "pending-pairing.protected"));
+var endpointTrustStore = new ProtectedStateStore<EndpointTrust>(Path.Combine(stateDirectory, "endpoint-trust.protected"));
+using var relayHttp = new HttpClient { Timeout = TimeSpan.FromSeconds(20) };
+var relay = new RelayHttpClient(relayHttp);
+
+try
+{
+    switch (args)
+    {
+        case ["identity"]:
+        {
+            var identity = await new DeviceIdentityStore(stateDirectory, "0.1.0-dev").LoadOrCreateAsync();
+            WriteJson(identity);
+            return 0;
+        }
+        case ["register-project", var projectId, var projectPath]:
+        {
+            var store = new ProjectRegistryStore(stateDirectory, pathPolicy);
+            var registry = await store.LoadAsync();
+            var registration = registry.Register(
+                projectId,
+                projectPath,
+                ProjectCapability.ReadMetadata,
+                ProjectCapability.ObserveGit,
+                ProjectCapability.ObserveFileChanges,
+                ProjectCapability.ObserveProcesses);
+            await store.SaveAsync(registry);
+            WriteJson(registration);
+            return 0;
+        }
+        case ["list-projects"]:
+        {
+            var registry = await new ProjectRegistryStore(stateDirectory, pathPolicy).LoadAsync();
+            WriteJson(registry.List());
+            return 0;
+        }
+        case ["observe-git", var projectId]:
+        {
+            var registry = await new ProjectRegistryStore(stateDirectory, pathPolicy).LoadAsync();
+            var snapshot = await new GitEvidenceCollector(registry).ObserveAsync(projectId);
+            WriteJson(snapshot);
+            return 0;
+        }
+        case ["report", var projectId]:
+        {
+            var identity = await new DeviceIdentityStore(stateDirectory, "0.1.0-dev").LoadOrCreateAsync();
+            var registry = await new ProjectRegistryStore(stateDirectory, pathPolicy).LoadAsync();
+            var git = await new GitEvidenceCollector(registry).ObserveAsync(projectId);
+            var files = new FileEvidenceCollector(registry).Observe(projectId, TimeSpan.FromHours(24));
+            var report = new MindEdge.Connector.Core.Reports.ProjectReportGenerator().Generate(
+                identity,
+                "account_local_unpaired",
+                projectId,
+                git,
+                files);
+            WriteJson(report);
+            return 0;
+        }
+        case ["pair-start", var relayUrl]:
+        {
+            var identity = await new DeviceIdentityStore(stateDirectory, "0.1.0-dev").LoadOrCreateAsync();
+            using var agreement = PairingKeyAgreement.Create();
+            var challenge = await relay.StartPairingAsync(relayUrl, identity.DeviceId, identity.MachineName, agreement.PublicKey);
+            var pending = new PendingPairing(
+                relayUrl.TrimEnd('/'), challenge.PairingId, challenge.Secret, identity.DeviceId, identity.MachineName,
+                agreement.ExportPrivateKey(), challenge.ExpiresAt);
+            await pendingPairingStore.SaveAsync(pending);
+            var pairingCode = $"mindedge://pair?id={Uri.EscapeDataString(challenge.PairingId)}&secret={Uri.EscapeDataString(challenge.Secret)}";
+            var qrPath = Path.Combine(stateDirectory, "pairing-qr.svg");
+            var qr = QrCode.EncodeText(pairingCode, QrCode.Ecc.Medium);
+            await File.WriteAllTextAsync(qrPath, qr.ToSvgString(4));
+            WriteJson(new
+            {
+                pairing_code = pairingCode,
+                qr_path = qrPath,
+                challenge.PairingId,
+                challenge.ExpiresAt,
+                instruction = "Paste the pairing code into MindEdge PWA, then run pair-confirm on this device.",
+            });
+            return 0;
+        }
+        case ["pair-confirm"]:
+        {
+            var pending = await pendingPairingStore.LoadAsync()
+                ?? throw new InvalidOperationException("No pending pairing exists. Run pair-start first.");
+            if (pending.ExpiresAt <= DateTimeOffset.UtcNow)
+                throw new InvalidOperationException("The pairing code expired. Run pair-start again.");
+            var completion = await relay.ConfirmPairingAsync(pending);
+            if (!string.Equals(completion.DeviceEndpointId, pending.DeviceEndpointId, StringComparison.Ordinal))
+                throw new InvalidOperationException("Relay returned a different device identity.");
+            using var agreement = PairingKeyAgreement.Import(pending.PrivateKey);
+            var envelopeKey = agreement.DeriveEnvelopeKey(
+                completion.ClientPublicKey, pending.PairingId, pending.DeviceEndpointId, completion.ClientEndpointId);
+            try
+            {
+                var trust = new EndpointTrust(
+                    pending.RelayUrl, completion.AccountId, pending.DeviceEndpointId, completion.DeviceToken,
+                    completion.ClientEndpointId, Base64Url.Encode(envelopeKey), DateTimeOffset.UtcNow);
+                await endpointTrustStore.SaveAsync(trust);
+            }
+            finally { System.Security.Cryptography.CryptographicOperations.ZeroMemory(envelopeKey); }
+            pendingPairingStore.Delete();
+            var qrPath = Path.Combine(stateDirectory, "pairing-qr.svg");
+            if (File.Exists(qrPath)) File.Delete(qrPath);
+            WriteJson(new { paired = true, device_id = pending.DeviceEndpointId, client_endpoint_id = completion.ClientEndpointId });
+            return 0;
+        }
+        case ["send-report", var projectId]:
+        {
+            var trust = await endpointTrustStore.LoadAsync()
+                ?? throw new InvalidOperationException("Device is not paired. Run pair-start first.");
+            var identity = await new DeviceIdentityStore(stateDirectory, "0.1.0-dev").LoadOrCreateAsync();
+            if (!string.Equals(identity.DeviceId, trust.DeviceEndpointId, StringComparison.Ordinal))
+                throw new InvalidOperationException("Stored endpoint trust belongs to a different device identity.");
+            var registry = await new ProjectRegistryStore(stateDirectory, pathPolicy).LoadAsync();
+            var git = await new GitEvidenceCollector(registry).ObserveAsync(projectId);
+            var files = new FileEvidenceCollector(registry).Observe(projectId, TimeSpan.FromHours(24));
+            var configuredAdapter = (await new CliAdapterStore(stateDirectory).LoadAsync()).FirstOrDefault(item => item.ProjectId == projectId);
+            var report = new ProjectReportGenerator().Generate(identity, trust.AccountId, projectId, git, files,
+                adapterId: configuredAdapter?.AdapterId ?? "adapter_local_readonly");
+            var createdAt = DateTimeOffset.UtcNow;
+            var envelope = EnvelopeCrypto.Encrypt(report, trust, "report", createdAt, createdAt.AddDays(7));
+            await relay.SendEnvelopeAsync(trust, envelope);
+            WriteJson(new { sent = true, envelope.MessageId, report.ReportId, recipient_endpoint_id = trust.ClientEndpointId });
+            return 0;
+        }
+        case ["configure-adapter", var projectId, var adapterId, var executablePath, .. var prefixArguments]:
+        {
+            var registryStore = new ProjectRegistryStore(stateDirectory, pathPolicy);
+            var registry = await registryStore.LoadAsync();
+            registry.GetRequired(projectId);
+            var configured = await new CliAdapterStore(stateDirectory).ConfigureAsync(
+                projectId, adapterId, executablePath, prefixArguments);
+            registry.GrantCapability(projectId, ProjectCapability.ExecuteAgent);
+            await registryStore.SaveAsync(registry);
+            WriteJson(configured);
+            return 0;
+        }
+        case ["poll-once"]:
+        {
+            var results = await ProcessRemoteCommandsAsync();
+            WriteJson(results);
+            return results.Any(result => result.Status == "rejected") ? 1 : 0;
+        }
+        case ["run"]:
+        {
+            using var shutdown = new CancellationTokenSource();
+            Console.CancelKeyPress += (_, eventArgs) => { eventArgs.Cancel = true; shutdown.Cancel(); };
+            Console.Error.WriteLine("MindEdge connector is polling the encrypted inbox. Press Ctrl+C to stop.");
+            while (!shutdown.IsCancellationRequested)
+            {
+                try
+                {
+                    var results = await ProcessRemoteCommandsAsync(shutdown.Token);
+                    foreach (var result in results) WriteJson(result);
+                    var taskStore = new AgentTaskStore(stateDirectory);
+                    var lifecycle = new LifecycleController(taskStore);
+                    var guardEvents = await new ResourceGuard(taskStore, new CliAdapterStore(stateDirectory), lifecycle)
+                        .EnforceAsync(shutdown.Token);
+                    foreach (var guardEvent in guardEvents) WriteJson(guardEvent);
+                }
+                catch (Exception exception) when (exception is HttpRequestException or RelayRequestException)
+                {
+                    Console.Error.WriteLine($"Relay unavailable: {exception.Message}");
+                }
+                try { await Task.Delay(TimeSpan.FromSeconds(3), shutdown.Token); }
+                catch (OperationCanceledException) { break; }
+            }
+            return 0;
+        }
+        case ["validate-project", var projectPath]:
+        {
+            var registry = new ProjectRegistry(pathPolicy);
+            var registration = registry.Register(
+                "local-validation-project",
+                projectPath,
+                ProjectCapability.ReadMetadata,
+                ProjectCapability.ObserveGit,
+                ProjectCapability.ObserveFileChanges);
+            WriteJson(registration);
+            return 0;
+        }
+        default:
+            Console.Error.WriteLine("Commands: identity | register-project <id> <absolute-path> | list-projects | observe-git <id> | report <id> | pair-start <relay-url> | pair-confirm | send-report <project-id> | configure-adapter <project-id> <adapter-id> <exe-path> [prefix-args...] | poll-once | run | validate-project <absolute-path>");
+            return 2;
+    }
+}
+catch (Exception exception) when (exception is ProjectScopeException or ArgumentException or InvalidOperationException or RelayRequestException or System.Security.Cryptography.CryptographicException)
+{
+    Console.Error.WriteLine(exception.Message);
+    return 1;
+}
+
+void WriteJson<T>(T value) => Console.WriteLine(JsonSerializer.Serialize(value, serializerOptions));
+
+async Task<IReadOnlyList<RemoteCommandResult>> ProcessRemoteCommandsAsync(CancellationToken cancellationToken = default)
+{
+    var trust = await endpointTrustStore.LoadAsync(cancellationToken)
+        ?? throw new InvalidOperationException("Device is not paired. Run pair-start first.");
+    var registry = await new ProjectRegistryStore(stateDirectory, pathPolicy).LoadAsync(cancellationToken);
+    var taskStore = new AgentTaskStore(stateDirectory);
+    var processor = new RemoteCommandProcessor(
+        relay,
+        trust,
+        registry,
+        new CliAdapterStore(stateDirectory),
+        new CliAgentAdapter(taskStore),
+        new LifecycleController(taskStore),
+        new CommandLedger(stateDirectory));
+    var results = await processor.ProcessOnceAsync(cancellationToken);
+
+    foreach (var result in results.Where(item => item.ProjectId != "unknown"))
+    {
+        try
+        {
+            var identity = await new DeviceIdentityStore(stateDirectory, "0.1.0-dev").LoadOrCreateAsync(cancellationToken);
+            var git = await new GitEvidenceCollector(registry).ObserveAsync(result.ProjectId, cancellationToken);
+            var files = new FileEvidenceCollector(registry).Observe(result.ProjectId, TimeSpan.FromHours(24));
+            ProcessEvidenceSnapshot? process = null;
+            if (result.ProcessId is int processId)
+            {
+                try
+                {
+                    using var observed = System.Diagnostics.Process.GetProcessById(processId);
+                    process = new ProcessEvidenceSnapshot(result.ProjectId, "agent_remote", processId, observed.ProcessName,
+                        observed.StartTime.ToUniversalTime(), observed.TotalProcessorTime.TotalMilliseconds,
+                        observed.WorkingSet64, "running", DateTimeOffset.UtcNow, "observed");
+                }
+                catch (ArgumentException)
+                {
+                    process = new ProcessEvidenceSnapshot(result.ProjectId, "agent_remote", processId, "unavailable",
+                        null, null, null, "stopped", DateTimeOffset.UtcNow, "observed");
+                }
+            }
+            var taskRecord = result.ProcessId is not null ? await taskStore.GetRequiredAsync(result.TaskId, cancellationToken) : null;
+            var report = new ProjectReportGenerator().Generate(identity, trust.AccountId, result.ProjectId, git, files, process,
+                taskRecord?.AdapterId ?? "adapter_local_readonly", result.TaskId) with
+            {
+                CurrentWork = result.Detail,
+                CompletedWork = result.Status == "executed" ? [$"Instruction {result.InstructionId} executed exactly once."] : [],
+                Warnings = result.Status == "requires_approval" ? [result.Detail] : [],
+                RequiredUserAction = result.Status == "requires_approval" ? result.Detail : null,
+            };
+            var now = DateTimeOffset.UtcNow;
+            await relay.SendEnvelopeAsync(trust, EnvelopeCrypto.Encrypt(report, trust, "report", now, now.AddDays(7)), cancellationToken);
+        }
+        catch (Exception exception) when (exception is ProjectScopeException or KeyNotFoundException or InvalidOperationException)
+        {
+            Console.Error.WriteLine($"Result report could not be generated: {exception.Message}");
+        }
+    }
+    return results;
+}

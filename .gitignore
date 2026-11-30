@@ -1,0 +1,56 @@
+# Build outputs
+bin/
+obj/
+dist/
+build/
+out/
+coverage/
+
+# Dependencies
+node_modules/
+packages/*/node_modules/
+.dotnet/
+.dotnet-home/
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.pfx
+*.p12
+
+# Local databases and runtime state
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+.mindedge/
+
+# IDE and editor
+.idea/
+.vs/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+*.user
+*.suo
+
+# Operating system
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Logs and temporary files
+*.log
+*.tmp
+*.temp
+*.bak
+
+# Test artifacts
+TestResults/
+playwright-report/
+test-results/
+

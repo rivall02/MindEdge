@@ -1,0 +1,286 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using Json.Schema;
+using MindEdge.Connector.Core.Identity;
+using MindEdge.Connector.Core.Evidence;
+using MindEdge.Connector.Core.Processes;
+using MindEdge.Connector.Core.Projects;
+using MindEdge.Connector.Core.Reports;
+using MindEdge.Connector.Core.Security;
+using MindEdge.Connector.Core.Storage;
+using MindEdge.Connector.Core.Transport;
+using MindEdge.Connector.Core.Adapters;
+
+var validationRoot = Path.Combine(Path.GetTempPath(), $"mindedge-boundary-{Guid.NewGuid():N}");
+var approvedRoot = Path.Combine(validationRoot, "approved");
+var approvedChild = Path.Combine(approvedRoot, "src", "Program.cs");
+var siblingRoot = Path.Combine(validationRoot, "private-sibling");
+
+Directory.CreateDirectory(Path.GetDirectoryName(approvedChild)!);
+Directory.CreateDirectory(siblingRoot);
+File.WriteAllText(approvedChild, "// disposable validation fixture");
+
+try
+{
+    var policy = new ProjectPathPolicy();
+    var registry = new ProjectRegistry(policy);
+    registry.Register("approved", approvedRoot, ProjectCapability.ReadMetadata);
+
+    Check(
+        "approved child is accessible",
+        () => registry.ResolveForObservation("approved", approvedChild, ProjectCapability.ReadMetadata) == Path.GetFullPath(approvedChild));
+    Rejects<ProjectScopeException>(
+        "unapproved sibling is inaccessible",
+        () => registry.ResolveForObservation("approved", siblingRoot, ProjectCapability.ReadMetadata));
+    Rejects<ProjectScopeException>(
+        "path traversal is inaccessible",
+        () => registry.ResolveForObservation("approved", Path.Combine(approvedRoot, "..", "private-sibling"), ProjectCapability.ReadMetadata));
+    Rejects<UnauthorizedAccessException>(
+        "unapproved capability is inaccessible",
+        () => registry.ResolveForObservation("approved", approvedChild, ProjectCapability.ObserveGit));
+    Rejects<KeyNotFoundException>(
+        "unknown project identity is inaccessible",
+        () => registry.ResolveForObservation("unknown", approvedChild, ProjectCapability.ReadMetadata));
+    Rejects<ProjectScopeException>(
+        "drive root cannot be registered",
+        () => policy.ValidateProjectRoot(Path.GetPathRoot(approvedRoot)!));
+
+    var stateRoot = Path.Combine(validationRoot, "state");
+    var identityStore = new DeviceIdentityStore(stateRoot, "validation");
+    var firstIdentity = await identityStore.LoadOrCreateAsync();
+    var reloadedIdentity = await identityStore.LoadOrCreateAsync();
+    Check("device identity is stable across reload", () => firstIdentity == reloadedIdentity);
+    Check("device identity uses a non-machine identifier", () => firstIdentity.DeviceId != Environment.MachineName);
+
+    var registryStore = new ProjectRegistryStore(stateRoot, policy);
+    var persistentRegistry = await registryStore.LoadAsync();
+    persistentRegistry.Register("persistent-project", approvedRoot, ProjectCapability.ReadMetadata, ProjectCapability.ObserveGit);
+    await registryStore.SaveAsync(persistentRegistry);
+    var reloadedRegistry = await registryStore.LoadAsync();
+    Check(
+        "project allow-list survives restart",
+        () => reloadedRegistry.GetRequired("persistent-project").CanonicalRoot == Path.GetFullPath(approvedRoot));
+    Check(
+        "atomic state writes leave no temporary files",
+        () => !Directory.EnumerateFiles(stateRoot, "*.tmp", SearchOption.TopDirectoryOnly).Any());
+
+    var identityPath = Path.Combine(stateRoot, "device-identity.json");
+    await File.WriteAllTextAsync(identityPath, "{\"schema_version\":999}");
+    await RejectsAsync<LocalStateException>(
+        "unsupported identity schema fails closed",
+        () => identityStore.LoadOrCreateAsync());
+
+    var gitRoot = Path.Combine(validationRoot, "git-project");
+    Directory.CreateDirectory(gitRoot);
+    await RunGitAsync(gitRoot, "init");
+    await RunGitAsync(gitRoot, "config", "user.email", "validation@mindedge.local");
+    await RunGitAsync(gitRoot, "config", "user.name", "MindEdge Validation");
+    await File.WriteAllTextAsync(Path.Combine(gitRoot, "README.md"), "initial\n");
+    await RunGitAsync(gitRoot, "add", "README.md");
+    await RunGitAsync(gitRoot, "commit", "-m", "validation baseline");
+
+    var gitRegistry = new ProjectRegistry(policy);
+    gitRegistry.Register(
+        "git-project",
+        gitRoot,
+        ProjectCapability.ObserveGit,
+        ProjectCapability.ObserveFileChanges,
+        ProjectCapability.ObserveProcesses);
+    var cleanSnapshot = await new GitEvidenceCollector(gitRegistry).ObserveAsync("git-project");
+    Check("Git branch and commit are observed", () => cleanSnapshot.Branch.Length > 0 && cleanSnapshot.Commit.Length == 40);
+    Check("clean Git state is observed", () => !cleanSnapshot.IsDirty);
+
+    await File.AppendAllTextAsync(Path.Combine(gitRoot, "README.md"), "changed\n");
+    var dirtySnapshot = await new GitEvidenceCollector(gitRegistry).ObserveAsync("git-project");
+    Check("tracked Git change is observed without file content", () => dirtySnapshot.IsDirty && dirtySnapshot.UnstagedChanges == 1);
+
+    var fileSnapshot = new FileEvidenceCollector(gitRegistry).Observe("git-project", TimeSpan.FromHours(1));
+    Check("file metadata is observed without content", () => fileSnapshot.ObservedFiles >= 1 && fileSnapshot.RecentlyModifiedFiles >= 1);
+
+    var processRegistry = new AgentProcessRegistry();
+    processRegistry.RegisterCandidate(Environment.ProcessId, "git-project", "agent_validation_unconfirmed", userConfirmed: false);
+    Rejects<UnauthorizedAccessException>(
+        "unconfirmed process cannot be observed",
+        () => new ProcessEvidenceCollector(gitRegistry, processRegistry).Observe(Environment.ProcessId));
+
+    var confirmedProcesses = new AgentProcessRegistry();
+    confirmedProcesses.RegisterCandidate(Environment.ProcessId, "git-project", "agent_validation", userConfirmed: true);
+    var processSnapshot = new ProcessEvidenceCollector(gitRegistry, confirmedProcesses).Observe(Environment.ProcessId);
+    Check("confirmed process metadata is observed", () => processSnapshot.State == "running" && processSnapshot.WorkingSetBytes > 0);
+
+    var report = new ProjectReportGenerator().Generate(
+        firstIdentity,
+        "account_validation",
+        "git-project",
+        dirtySnapshot,
+        fileSnapshot,
+        processSnapshot);
+    Check("report distinguishes observed evidence from unknown progress", () => report.TaskState == "running" && report.Limitations.Count > 0);
+    ValidateReportAgainstCanonicalSchema(report);
+
+    var secretText = "Authorization: Bearer abcdefghijklmnopqrstuvwxyz password=hunter2 api_key=sk-abcdefghijklmnopqrstuvwxyz123456";
+    var redacted = new SecretRedactor().Redact(secretText);
+    Check(
+        "known secret forms are redacted before evidence leaves Windows",
+        () => redacted.ContainsRedactions && !redacted.Value.Contains("hunter2", StringComparison.Ordinal) && !redacted.Value.Contains("sk-abc", StringComparison.Ordinal));
+    Check("redaction preserves non-secret context", () => redacted.Value.Contains("Authorization", StringComparison.Ordinal));
+
+    using var deviceAgreement = PairingKeyAgreement.Create();
+    using var clientAgreement = PairingKeyAgreement.Create();
+    var pairingContext = (PairingId: "pairing_validation", DeviceId: "device_validation", ClientId: "client_validation");
+    var deviceKey = deviceAgreement.DeriveEnvelopeKey(clientAgreement.PublicKey, pairingContext.PairingId, pairingContext.DeviceId, pairingContext.ClientId);
+    var clientKey = clientAgreement.DeriveEnvelopeKey(deviceAgreement.PublicKey, pairingContext.PairingId, pairingContext.DeviceId, pairingContext.ClientId);
+    Check("ECDH/HKDF pairing derives the same endpoint key", () => deviceKey.SequenceEqual(clientKey) && deviceKey.Length == 32);
+
+    var protectedStorePath = Path.Combine(stateRoot, "validation-secret.protected");
+    var protectedStore = new ProtectedStateStore<EndpointTrust>(protectedStorePath);
+    var trust = new EndpointTrust("https://relay.invalid", "account_validation", pairingContext.DeviceId,
+        "device-token-must-not-appear", pairingContext.ClientId, Base64Url.Encode(deviceKey), DateTimeOffset.UtcNow);
+    await protectedStore.SaveAsync(trust);
+    Check("DPAPI-protected state does not contain endpoint secrets", () =>
+        !System.Text.Encoding.UTF8.GetString(File.ReadAllBytes(protectedStorePath)).Contains("device-token", StringComparison.Ordinal));
+    var reloadedTrust = await protectedStore.LoadAsync();
+    Check("DPAPI-protected endpoint trust reloads for the same Windows user", () => reloadedTrust == trust);
+
+    var encrypted = EnvelopeCrypto.Encrypt(report, trust, "report", DateTimeOffset.UtcNow, DateTimeOffset.UtcNow.AddDays(7));
+    var reverseTrust = trust with { DeviceEndpointId = pairingContext.ClientId, ClientEndpointId = pairingContext.DeviceId };
+    var decryptedReport = EnvelopeCrypto.Decrypt<ProjectReport>(encrypted, reverseTrust);
+    Check("Windows AES-GCM envelope round-trips with authenticated routing", () => decryptedReport.ReportId == report.ReportId);
+    var tampered = encrypted with { SenderEndpointId = "device_attacker" };
+    Rejects<System.Security.Cryptography.CryptographicException>(
+        "tampered envelope routing is rejected",
+        () => EnvelopeCrypto.Decrypt<ProjectReport>(tampered, reverseTrust));
+
+    var commandLedger = new CommandLedger(stateRoot);
+    var decision = new RemoteApprovalDecision("approval_decision", "1.0", "approval_validation", "instruction_validation",
+        "account_validation", pairingContext.DeviceId, "git-project", "agent_validation", "task_validation",
+        "adapter_validation", "approved", "biometric_or_pin", DateTimeOffset.UtcNow, DateTimeOffset.UtcNow.AddMinutes(5));
+    await commandLedger.RecordApprovalAsync(decision);
+    await CheckAsync("step-up approval is scoped to one action and account", async () =>
+        await commandLedger.HasApprovalAsync("instruction_validation", "account_validation") &&
+        !await commandLedger.HasApprovalAsync("instruction_other", "account_validation"));
+
+    var adapters = new CliAdapterStore(stateRoot);
+    var scriptAdapter = Path.Combine(validationRoot, "unsafe-adapter.cmd");
+    await File.WriteAllTextAsync(scriptAdapter, "@echo off");
+    await RejectsAsync<InvalidOperationException>("shell-script adapters are rejected", () =>
+        adapters.ConfigureAsync("git-project", "adapter_bad", scriptAdapter, []));
+
+    System.Security.Cryptography.CryptographicOperations.ZeroMemory(deviceKey);
+    System.Security.Cryptography.CryptographicOperations.ZeroMemory(clientKey);
+
+    Console.WriteLine("Windows connector security and remote-control validation passed.");
+    return 0;
+}
+finally
+{
+    DeleteValidationTree(validationRoot);
+}
+
+static void Check(string name, Func<bool> assertion)
+{
+    if (!assertion())
+    {
+        throw new InvalidOperationException($"FAIL: {name}");
+    }
+
+    Console.WriteLine($"PASS: {name}");
+}
+
+static async Task CheckAsync(string name, Func<Task<bool>> assertion)
+{
+    if (!await assertion()) throw new InvalidOperationException($"FAIL: {name}");
+    Console.WriteLine($"PASS: {name}");
+}
+
+static void Rejects<TException>(string name, Action action) where TException : Exception
+{
+    try
+    {
+        action();
+        throw new InvalidOperationException($"FAIL: {name} did not reject the operation");
+    }
+    catch (TException)
+    {
+        Console.WriteLine($"PASS: {name}");
+    }
+}
+
+static async Task RejectsAsync<TException>(string name, Func<Task> action) where TException : Exception
+{
+    try
+    {
+        await action();
+        throw new InvalidOperationException($"FAIL: {name} did not reject the operation");
+    }
+    catch (TException)
+    {
+        Console.WriteLine($"PASS: {name}");
+    }
+}
+
+static async Task RunGitAsync(string workingDirectory, params string[] arguments)
+{
+    var startInfo = new System.Diagnostics.ProcessStartInfo
+    {
+        FileName = "git",
+        WorkingDirectory = workingDirectory,
+        RedirectStandardError = true,
+        RedirectStandardOutput = true,
+        UseShellExecute = false,
+        CreateNoWindow = true,
+    };
+    foreach (var argument in arguments) startInfo.ArgumentList.Add(argument);
+
+    using var process = System.Diagnostics.Process.Start(startInfo)
+        ?? throw new InvalidOperationException("Could not start Git validation process.");
+    var error = await process.StandardError.ReadToEndAsync();
+    await process.WaitForExitAsync();
+    if (process.ExitCode != 0)
+    {
+        throw new InvalidOperationException($"Git validation setup failed: {error}");
+    }
+}
+
+static void DeleteValidationTree(string root)
+{
+    if (!Directory.Exists(root)) return;
+
+    foreach (var file in Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories))
+    {
+        File.SetAttributes(file, FileAttributes.Normal);
+    }
+
+    foreach (var directory in Directory.EnumerateDirectories(root, "*", SearchOption.AllDirectories))
+    {
+        File.SetAttributes(directory, FileAttributes.Directory);
+    }
+
+    Directory.Delete(root, recursive: true);
+}
+
+static void ValidateReportAgainstCanonicalSchema(ProjectReport report)
+{
+    var options = new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower };
+    options.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.SnakeCaseLower));
+    var reportElement = JsonSerializer.SerializeToElement(report, options);
+
+    var schemaPath = FindRepositoryFile(Path.Combine("packages", "contracts", "schema", "protocol.schema.json"));
+    using var schemaDocument = JsonDocument.Parse(File.ReadAllText(schemaPath));
+    var schema = JsonSchema.Build(schemaDocument.RootElement, new BuildOptions { Dialect = Dialect.Draft202012 });
+    var result = schema.Evaluate(reportElement, new EvaluationOptions { RequireFormatValidation = true });
+    Check("generated local report satisfies canonical protocol schema", () => result.IsValid);
+}
+
+static string FindRepositoryFile(string relativePath)
+{
+    var current = new DirectoryInfo(AppContext.BaseDirectory);
+    while (current is not null)
+    {
+        var candidate = Path.Combine(current.FullName, relativePath);
+        if (File.Exists(candidate)) return candidate;
+        current = current.Parent;
+    }
+
+    throw new FileNotFoundException($"Could not locate repository file: {relativePath}");
+}

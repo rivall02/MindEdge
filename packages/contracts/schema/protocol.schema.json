@@ -1,0 +1,191 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.mindedge.dev/protocol/1.0/protocol.schema.json",
+  "title": "MindEdge Protocol Contract",
+  "oneOf": [
+    { "$ref": "#/$defs/evidence" },
+    { "$ref": "#/$defs/event" },
+    { "$ref": "#/$defs/instruction" },
+    { "$ref": "#/$defs/approval" },
+    { "$ref": "#/$defs/approvalDecision" },
+    { "$ref": "#/$defs/report" },
+    { "$ref": "#/$defs/encryptedEnvelope" }
+  ],
+  "$defs": {
+    "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "timestamp": { "type": "string", "format": "date-time" },
+    "protocolVersion": { "const": "1.0" },
+    "targetProperties": {
+      "type": "object",
+      "properties": {
+        "account_id": { "$ref": "#/$defs/id" },
+        "device_id": { "$ref": "#/$defs/id" },
+        "project_id": { "$ref": "#/$defs/id" },
+        "agent_id": { "$ref": "#/$defs/id" },
+        "task_id": { "$ref": "#/$defs/id" },
+        "adapter_id": { "$ref": "#/$defs/id" }
+      },
+      "required": ["account_id", "device_id", "project_id", "agent_id", "task_id", "adapter_id"]
+    },
+    "capabilityName": {
+      "enum": ["observe_status", "observe_progress", "observe_logs", "observe_errors", "observe_tests", "observe_builds", "send_instruction", "start_task", "pause_task", "resume_task", "safe_stop", "force_stop_fallback", "stream_events", "read_project_evidence"]
+    },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "contract_kind": { "const": "evidence" },
+        "protocol_version": { "$ref": "#/$defs/protocolVersion" },
+        "evidence_id": { "$ref": "#/$defs/id" },
+        "kind": { "enum": ["process", "log", "command", "file_change", "git", "test", "build", "network", "resource", "user_input", "agent_report"] },
+        "observed_at": { "$ref": "#/$defs/timestamp" },
+        "source": { "type": "string", "minLength": 1 },
+        "scope": { "type": "string", "minLength": 1 },
+        "summary": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "content_reference": { "type": "string" },
+        "verification_state": { "enum": ["observed", "verified", "reported", "inferred", "conflicting"] },
+        "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+        "sensitivity": { "enum": ["public", "internal", "sensitive", "secret"] },
+        "integrity_reference": { "type": "string" }
+      },
+      "required": ["contract_kind", "protocol_version", "evidence_id", "kind", "observed_at", "source", "scope", "summary", "verification_state", "sensitivity"]
+    },
+    "event": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "contract_kind": { "const": "event" },
+        "protocol_version": { "$ref": "#/$defs/protocolVersion" },
+        "event_id": { "$ref": "#/$defs/id" },
+        "event_type": { "enum": ["connection_changed", "task_started", "task_state_changed", "progress_observed", "instruction_received", "command_started", "command_completed", "file_changed", "commit_created", "test_completed", "build_completed", "warning_detected", "error_detected", "approval_required", "limit_reached", "stop_requested", "stop_completed", "stop_failed", "task_completed"] },
+        "occurred_at": { "$ref": "#/$defs/timestamp" },
+        "received_at": { "$ref": "#/$defs/timestamp" },
+        "account_id": { "$ref": "#/$defs/id" },
+        "device_id": { "$ref": "#/$defs/id" },
+        "project_id": { "$ref": "#/$defs/id" },
+        "agent_id": { "$ref": "#/$defs/id" },
+        "task_id": { "$ref": "#/$defs/id" },
+        "adapter_id": { "$ref": "#/$defs/id" },
+        "sequence_or_cursor": { "type": "string", "minLength": 1 },
+        "severity": { "enum": ["debug", "info", "warning", "error", "critical"] },
+        "source": { "type": "string", "minLength": 1 },
+        "payload": { "type": "object" },
+        "evidence_refs": { "type": "array", "items": { "$ref": "#/$defs/id" }, "uniqueItems": true }
+      },
+      "required": ["contract_kind", "protocol_version", "event_id", "event_type", "occurred_at", "received_at", "account_id", "device_id", "project_id", "agent_id", "task_id", "adapter_id", "sequence_or_cursor", "severity", "source", "payload", "evidence_refs"]
+    },
+    "instruction": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "contract_kind": { "const": "instruction" },
+        "protocol_version": { "$ref": "#/$defs/protocolVersion" },
+        "instruction_id": { "$ref": "#/$defs/id" },
+        "account_id": { "$ref": "#/$defs/id" },
+        "device_id": { "$ref": "#/$defs/id" },
+        "project_id": { "$ref": "#/$defs/id" },
+        "agent_id": { "$ref": "#/$defs/id" },
+        "task_id": { "$ref": "#/$defs/id" },
+        "adapter_id": { "$ref": "#/$defs/id" },
+        "instruction_text": { "type": "string", "minLength": 1, "maxLength": 12000 },
+        "requested_capabilities": { "type": "array", "items": { "$ref": "#/$defs/capabilityName" }, "minItems": 1, "uniqueItems": true },
+        "risk_level": { "enum": ["low", "medium", "high", "critical"] },
+        "idempotency_key": { "type": "string", "minLength": 16, "maxLength": 128 },
+        "created_at": { "$ref": "#/$defs/timestamp" },
+        "expires_at": { "$ref": "#/$defs/timestamp" }
+      },
+      "required": ["contract_kind", "protocol_version", "instruction_id", "account_id", "device_id", "project_id", "agent_id", "task_id", "adapter_id", "instruction_text", "requested_capabilities", "risk_level", "idempotency_key", "created_at", "expires_at"]
+    },
+    "approval": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "contract_kind": { "const": "approval" },
+        "protocol_version": { "$ref": "#/$defs/protocolVersion" },
+        "approval_id": { "$ref": "#/$defs/id" },
+        "account_id": { "$ref": "#/$defs/id" },
+        "device_id": { "$ref": "#/$defs/id" },
+        "project_id": { "$ref": "#/$defs/id" },
+        "agent_id": { "$ref": "#/$defs/id" },
+        "task_id": { "$ref": "#/$defs/id" },
+        "adapter_id": { "$ref": "#/$defs/id" },
+        "action": { "type": "string", "minLength": 1 },
+        "consequence": { "type": "string", "minLength": 1 },
+        "risk_level": { "enum": ["high", "critical"] },
+        "requested_at": { "$ref": "#/$defs/timestamp" },
+        "expires_at": { "$ref": "#/$defs/timestamp" },
+        "step_up_method": { "const": "biometric_or_pin" }
+      },
+      "required": ["contract_kind", "protocol_version", "approval_id", "account_id", "device_id", "project_id", "agent_id", "task_id", "adapter_id", "action", "consequence", "risk_level", "requested_at", "expires_at", "step_up_method"]
+    },
+    "approvalDecision": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "contract_kind": { "const": "approval_decision" },
+        "protocol_version": { "$ref": "#/$defs/protocolVersion" },
+        "approval_id": { "$ref": "#/$defs/id" },
+        "action_id": { "$ref": "#/$defs/id" },
+        "account_id": { "$ref": "#/$defs/id" },
+        "device_id": { "$ref": "#/$defs/id" },
+        "project_id": { "$ref": "#/$defs/id" },
+        "agent_id": { "$ref": "#/$defs/id" },
+        "task_id": { "$ref": "#/$defs/id" },
+        "adapter_id": { "$ref": "#/$defs/id" },
+        "decision": { "enum": ["approved", "denied"] },
+        "step_up_method": { "const": "biometric_or_pin" },
+        "decided_at": { "$ref": "#/$defs/timestamp" },
+        "expires_at": { "$ref": "#/$defs/timestamp" }
+      },
+      "required": ["contract_kind", "protocol_version", "approval_id", "action_id", "account_id", "device_id", "project_id", "agent_id", "task_id", "adapter_id", "decision", "step_up_method", "decided_at", "expires_at"]
+    },
+    "report": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "contract_kind": { "const": "report" },
+        "protocol_version": { "$ref": "#/$defs/protocolVersion" },
+        "report_id": { "$ref": "#/$defs/id" },
+        "account_id": { "$ref": "#/$defs/id" },
+        "device_id": { "$ref": "#/$defs/id" },
+        "project_id": { "$ref": "#/$defs/id" },
+        "agent_id": { "$ref": "#/$defs/id" },
+        "task_id": { "$ref": "#/$defs/id" },
+        "adapter_id": { "$ref": "#/$defs/id" },
+        "generated_at": { "$ref": "#/$defs/timestamp" },
+        "task_state": { "enum": ["discovered", "ready", "starting", "running", "waiting_for_input", "paused", "stopping", "stopped", "completed", "failed", "interrupted", "unknown"] },
+        "connection_state": { "enum": ["online", "degraded", "reconnecting", "sleeping", "offline", "connector_stopped"] },
+        "completed_work": { "$ref": "#/$defs/stringList" },
+        "current_work": { "type": "string" },
+        "recent_changes": { "$ref": "#/$defs/stringList" },
+        "verification_results": { "$ref": "#/$defs/stringList" },
+        "errors": { "$ref": "#/$defs/stringList" },
+        "warnings": { "$ref": "#/$defs/stringList" },
+        "required_user_action": { "type": ["string", "null"] },
+        "next_expected_update": { "anyOf": [{ "$ref": "#/$defs/timestamp" }, { "type": "null" }] },
+        "evidence_refs": { "type": "array", "items": { "$ref": "#/$defs/id" }, "uniqueItems": true },
+        "limitations": { "$ref": "#/$defs/stringList" }
+      },
+      "required": ["contract_kind", "protocol_version", "report_id", "account_id", "device_id", "project_id", "agent_id", "task_id", "adapter_id", "generated_at", "task_state", "connection_state", "completed_work", "current_work", "recent_changes", "verification_results", "errors", "warnings", "required_user_action", "next_expected_update", "evidence_refs", "limitations"]
+    },
+    "stringList": { "type": "array", "items": { "type": "string" } },
+    "encryptedEnvelope": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "contract_kind": { "const": "encrypted_envelope" },
+        "protocol_version": { "$ref": "#/$defs/protocolVersion" },
+        "message_id": { "$ref": "#/$defs/id" },
+        "sender_endpoint_id": { "$ref": "#/$defs/id" },
+        "recipient_endpoint_id": { "$ref": "#/$defs/id" },
+        "message_type_class": { "enum": ["event", "instruction", "approval", "report", "receipt"] },
+        "created_at": { "$ref": "#/$defs/timestamp" },
+        "expires_at": { "$ref": "#/$defs/timestamp" },
+        "sequence_or_nonce": { "type": "string", "minLength": 16 },
+        "ciphertext": { "type": "string", "minLength": 1 },
+        "authentication_data": { "type": "string", "minLength": 1 }
+      },
+      "required": ["contract_kind", "protocol_version", "message_id", "sender_endpoint_id", "recipient_endpoint_id", "message_type_class", "created_at", "expires_at", "sequence_or_nonce", "ciphertext", "authentication_data"]
+    }
+  }
+}

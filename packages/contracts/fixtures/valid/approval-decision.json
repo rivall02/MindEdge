@@ -1,0 +1,16 @@
+{
+  "contract_kind": "approval_decision",
+  "protocol_version": "1.0",
+  "approval_id": "approval_01",
+  "action_id": "instruction_start_01",
+  "account_id": "account_rhys",
+  "device_id": "device_laptop",
+  "project_id": "project_mindedge",
+  "agent_id": "agent_codex",
+  "task_id": "task_01",
+  "adapter_id": "adapter_process_cli",
+  "decision": "approved",
+  "step_up_method": "biometric_or_pin",
+  "decided_at": "2026-11-30T05:00:00.000Z",
+  "expires_at": "2026-11-30T05:05:00.000Z"
+}

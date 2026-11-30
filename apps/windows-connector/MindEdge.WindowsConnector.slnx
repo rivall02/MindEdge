@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="src/MindEdge.Connector.Core/MindEdge.Connector.Core.csproj" />
+  <Project Path="src/MindEdge.Connector/MindEdge.Connector.csproj" />
+  <Project Path="tests/MindEdge.Connector.BoundaryValidation/MindEdge.Connector.BoundaryValidation.csproj" />
+  <Project Path="tests/MindEdge.Connector.TestAgent/MindEdge.Connector.TestAgent.csproj" />
+</Solution>

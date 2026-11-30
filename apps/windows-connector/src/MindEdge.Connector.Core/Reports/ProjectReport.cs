@@ -1,0 +1,25 @@
+namespace MindEdge.Connector.Core.Reports;
+
+public sealed record ProjectReport(
+    string ContractKind,
+    string ProtocolVersion,
+    string ReportId,
+    string AccountId,
+    string DeviceId,
+    string ProjectId,
+    string AgentId,
+    string TaskId,
+    string AdapterId,
+    DateTimeOffset GeneratedAt,
+    string TaskState,
+    string ConnectionState,
+    IReadOnlyList<string> CompletedWork,
+    string CurrentWork,
+    IReadOnlyList<string> RecentChanges,
+    IReadOnlyList<string> VerificationResults,
+    IReadOnlyList<string> Errors,
+    IReadOnlyList<string> Warnings,
+    string? RequiredUserAction,
+    DateTimeOffset? NextExpectedUpdate,
+    IReadOnlyList<string> EvidenceRefs,
+    IReadOnlyList<string> Limitations);

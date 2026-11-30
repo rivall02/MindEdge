@@ -1,0 +1,1 @@
+{"root":["./src/app.tsx","./src/main.tsx","./src/vite-env.d.ts","./src/components/accessscreen.tsx","./src/components/brand.tsx","./src/components/pairingscreen.tsx","./src/data/account-client.ts","./src/data/pairing-client.ts","./src/data/relay-client.ts","./src/data/report-cache.ts","./src/data/step-up.ts"],"version":"5.9.3"}

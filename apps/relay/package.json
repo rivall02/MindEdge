@@ -1,0 +1,21 @@
+{
+  "name": "@mindedge/relay",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "npm run build && node --test test/*.test.mjs",
+    "start": "node dist/run.js"
+  },
+  "dependencies": {
+    "@mindedge/contracts": "0.1.0",
+    "ajv": "^8.17.1",
+    "ajv-formats": "^3.0.1"
+  },
+  "devDependencies": {
+    "@mindedge/crypto": "0.1.0",
+    "@types/node": "^24.10.1",
+    "typescript": "^5.7.2"
+  }
+}

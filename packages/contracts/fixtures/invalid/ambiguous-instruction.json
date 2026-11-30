@@ -1,0 +1,16 @@
+{
+  "contract_kind": "instruction",
+  "protocol_version": "1.0",
+  "instruction_id": "instruction_bad",
+  "account_id": "account_rhys",
+  "device_id": "device_laptop",
+  "agent_id": "agent_codex",
+  "task_id": "task_handshake",
+  "adapter_id": "adapter_codex_01",
+  "instruction_text": "Continue.",
+  "requested_capabilities": ["send_instruction"],
+  "risk_level": "medium",
+  "idempotency_key": "01JDX9D1K3JYV3VKCQ9ZQW2M8A",
+  "created_at": "2026-11-30T04:31:00Z",
+  "expires_at": "2026-11-30T04:36:00Z"
+}

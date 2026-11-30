@@ -1,0 +1,20 @@
+{
+  "name": "mindedge",
+  "private": true,
+  "version": "0.0.0",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "build": "npm run build --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "test:contracts": "npm run test --workspace @mindedge/contracts",
+    "test:dotnet": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/test-dotnet.ps1",
+    "test:connector": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/test-connector.ps1",
+    "test:e2e": "npm run build:all && node scripts/e2e-vertical-slice.mjs",
+    "test:all": "npm test && npm run test:dotnet && npm run test:connector",
+    "build:dotnet": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-dotnet.ps1",
+    "build:all": "npm run build && npm run build:dotnet"
+  }
+}

@@ -1,0 +1,20 @@
+services:
+  relay:
+    build:
+      context: ../..
+      dockerfile: apps/relay/Dockerfile
+    restart: unless-stopped
+    environment:
+      MINDEDGE_ALLOWED_ORIGIN: ${MINDEDGE_ALLOWED_ORIGIN:-http://localhost:4173}
+      MINDEDGE_TOKEN_DELIVERY_URL: ${MINDEDGE_TOKEN_DELIVERY_URL:-}
+      MINDEDGE_NOTIFICATION_WEBHOOK: ${MINDEDGE_NOTIFICATION_WEBHOOK:-}
+      MINDEDGE_NOTIFICATION_TOKEN: ${MINDEDGE_NOTIFICATION_TOKEN:-}
+      MINDEDGE_WAKE_WEBHOOK: ${MINDEDGE_WAKE_WEBHOOK:-}
+      MINDEDGE_WAKE_TOKEN: ${MINDEDGE_WAKE_TOKEN:-}
+    ports:
+      - "127.0.0.1:8787:8787"
+    volumes:
+      - mindedge-relay-data:/data
+
+volumes:
+  mindedge-relay-data:
