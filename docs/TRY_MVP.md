@@ -139,10 +139,6 @@ Biarkan terminal ini terbuka. Buka `http://127.0.0.1:8787/health`; hasilnya beri
 npm.cmd run dev --workspace @mindedge/pwa -- --host localhost
 ```
 
-Sekarang PWA akan berhenti dengan pesan yang jelas jika port 5173 sedang dipakai. Hentikan proses yang memakai port tersebut, lalu jalankan ulang PWA. Jika Anda sudah membuka PWA pada port lain (misalnya 5174), jalankan ulang relay dengan `MINDEDGE_ALLOWED_ORIGIN` sesuai origin PWA yang tepat (misalnya `http://localhost:5174`). `localhost` dan `127.0.0.1` adalah origin browser yang berbeda. Jika origin tidak cocok, pesan “The relay could not be reached” dapat muncul walaupun `/health` berfungsi.
-
-Tombol **EN / ID** tersedia di halaman masuk, pairing, dan dashboard. Tombol ini mengganti petunjuk antarmuka tanpa memuat ulang halaman dan hanya menyimpan pilihan bahasa. Dashboard menjelaskan percobaan lokal serta menampilkan data dari laporan; progres dan aktivitas contoh tidak ditampilkan. Mengganti bahasa tidak menerjemahkan sembarang data proyek dari agent eksternal.
-
 Buka `http://localhost:5173`. Biarkan alamat relay `http://127.0.0.1:8787`, lalu buat akun dengan kata sandi minimal 12 karakter. Baca token `verification` terakhir di terminal 3:
 
 ```powershell
