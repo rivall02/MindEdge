@@ -52,7 +52,13 @@ $env:MINDEDGE_STATE_DIR = Join-Path (Get-Location) '.mindedge\connector'
 dotnet $connector pair-start http://127.0.0.1:8787
 ```
 
-Copy `pairing_code` from the output into the PWA pairing form and click **Review and pair**. While it waits, run:
+Copy `pairing_code` from the output into the PWA pairing form and click **Review and pair**. The code must contain a literal `&secret=` after the pairing ID. If you are using an older connector build that displays `\u0026secret=`, start a fresh pairing and copy the decoded value directly to the clipboard instead:
+
+```powershell
+dotnet $connector pair-start http://127.0.0.1:8787 | ConvertFrom-Json | Select-Object -ExpandProperty pairing_code | Set-Clipboard
+```
+
+Paste into the PWA, then clear the clipboard after pairing. While the PWA waits, run:
 
 ```powershell
 dotnet $connector pair-confirm
@@ -149,7 +155,13 @@ $env:MINDEDGE_STATE_DIR = Join-Path (Get-Location) '.mindedge\connector'
 dotnet $connector pair-start http://127.0.0.1:8787
 ```
 
-Salin `pairing_code` dari output ke formulir pairing PWA dan klik **Review and pair**. Selagi PWA menunggu, jalankan:
+Salin `pairing_code` dari output ke formulir pairing PWA dan klik **Review and pair**. Kode harus berisi `&secret=` secara langsung setelah ID pairing. Jika build connector lama menampilkan `\u0026secret=`, mulai pairing baru dan salin nilai yang sudah didekode langsung ke clipboard:
+
+```powershell
+dotnet $connector pair-start http://127.0.0.1:8787 | ConvertFrom-Json | Select-Object -ExpandProperty pairing_code | Set-Clipboard
+```
+
+Tempel ke PWA, lalu kosongkan clipboard setelah pairing. Selagi PWA menunggu, jalankan:
 
 ```powershell
 dotnet $connector pair-confirm

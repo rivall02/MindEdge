@@ -1,3 +1,4 @@
+using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using MindEdge.Connector.Core.Evidence;
@@ -13,6 +14,8 @@ var serializerOptions = new JsonSerializerOptions
 {
     PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower,
     WriteIndented = true,
+    // CLI output is copied into the PWA; keep the pairing URL's '&' readable.
+    Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
 };
 serializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.SnakeCaseLower));
 
