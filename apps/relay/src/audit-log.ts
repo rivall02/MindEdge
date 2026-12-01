@@ -22,6 +22,7 @@ export type AuditEventType =
   | 'login_failed'
   | 'recovery_requested'
   | 'recovery_completed'
+  | 'recovery_history_accessed'
   | 'pairing_initiated'
   | 'pairing_confirmed'
   | 'pairing_device_confirmed'

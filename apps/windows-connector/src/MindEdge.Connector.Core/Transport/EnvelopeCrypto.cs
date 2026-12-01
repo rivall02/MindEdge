@@ -18,12 +18,19 @@ public static class EnvelopeCrypto
         DateTimeOffset createdAt, DateTimeOffset expiresAt)
     {
         var key = Base64Url.Decode(trust.EnvelopeKey);
-        if (key.Length != 32) throw new CryptographicException("Stored endpoint key is invalid.");
+        try { return Encrypt(payload, key, trust.DeviceEndpointId, trust.ClientEndpointId, messageTypeClass, createdAt, expiresAt); }
+        finally { CryptographicOperations.ZeroMemory(key); }
+    }
+
+    public static EncryptedEnvelope Encrypt(object payload, byte[] key, string senderEndpointId, string recipientEndpointId,
+        string messageTypeClass, DateTimeOffset createdAt, DateTimeOffset expiresAt)
+    {
+        if (key.Length != 32) throw new CryptographicException("Envelope key is invalid.");
         var nonce = RandomNumberGenerator.GetBytes(12);
         var messageId = $"message_{Guid.NewGuid():N}";
         var route = new[]
         {
-            "1.0", messageId, trust.DeviceEndpointId, trust.ClientEndpointId, messageTypeClass,
+            "1.0", messageId, senderEndpointId, recipientEndpointId, messageTypeClass,
             createdAt.UtcDateTime.ToString("O"), expiresAt.UtcDateTime.ToString("O"),
         };
         var aad = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(route));
@@ -35,13 +42,12 @@ public static class EnvelopeCrypto
             using var aes = new AesGcm(key, tag.Length);
             aes.Encrypt(nonce, plaintext, ciphertext, tag, aad);
             return new EncryptedEnvelope(
-                "encrypted_envelope", "1.0", messageId, trust.DeviceEndpointId,
-                trust.ClientEndpointId, messageTypeClass, route[5], route[6], Base64Url.Encode(nonce),
+                "encrypted_envelope", "1.0", messageId, senderEndpointId,
+                recipientEndpointId, messageTypeClass, route[5], route[6], Base64Url.Encode(nonce),
                 Base64Url.Encode(ciphertext.Concat(tag).ToArray()), Base64Url.Encode(aad));
         }
         finally
         {
-            CryptographicOperations.ZeroMemory(key);
             CryptographicOperations.ZeroMemory(plaintext);
         }
     }

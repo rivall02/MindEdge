@@ -155,3 +155,35 @@ test('rejects missing authentication and sender impersonation', async () => {
     assert.equal(response.status, 403)
   })
 })
+
+test('keeps recovery history encrypted and restricts it to the account session', async () => {
+  const endpointAuth = new EndpointAuthenticator()
+  const accounts = new AccountService(undefined, (accountId) => endpointAuth.revokeAccount(accountId))
+  const registered = await accounts.register('history@example.com', 'a-strong-password-123')
+  await accounts.verifyEmail(registered.verificationToken)
+  const session = await accounts.login('history@example.com', 'a-strong-password-123')
+  endpointAuth.register('device_history', senderToken, registered.accountId)
+  const recoveryEnvelope = envelope({
+    message_id: 'message_recovery_01',
+    sender_endpoint_id: 'device_history',
+    recipient_endpoint_id: `recovery_${registered.accountId}`,
+  })
+
+  await withServer(async (baseUrl) => {
+    const posted = await fetch(`${baseUrl}/v1/messages`, {
+      method: 'POST',
+      headers: { authorization: `Bearer ${senderToken}`, 'content-type': 'application/json' },
+      body: JSON.stringify(recoveryEnvelope),
+    })
+    assert.equal(posted.status, 202)
+    assert.equal((await fetch(`${baseUrl}/v1/recovery/history`)).status, 401)
+
+    const history = await fetch(`${baseUrl}/v1/recovery/history`, {
+      headers: { authorization: `Bearer ${session.sessionToken}` },
+    })
+    assert.equal(history.status, 200)
+    const body = await history.json()
+    assert.equal(body.messages.length, 1)
+    assert.equal(JSON.stringify(body).includes('Secret project task'), false)
+  }, { authenticator: endpointAuth, accounts })
+})

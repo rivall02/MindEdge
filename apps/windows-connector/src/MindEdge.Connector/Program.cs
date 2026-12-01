@@ -24,6 +24,7 @@ var stateDirectory = Environment.GetEnvironmentVariable("MINDEDGE_STATE_DIR")
 var pathPolicy = new ProjectPathPolicy();
 var pendingPairingStore = new ProtectedStateStore<PendingPairing>(Path.Combine(stateDirectory, "pending-pairing.protected"));
 var endpointTrustStore = new ProtectedStateStore<EndpointTrust>(Path.Combine(stateDirectory, "endpoint-trust.protected"));
+var recoveryKeyStore = new ProtectedStateStore<RecoveryKeyState>(Path.Combine(stateDirectory, "recovery-key.protected"));
 using var relayHttp = new HttpClient { Timeout = TimeSpan.FromSeconds(20) };
 var relay = new RelayHttpClient(relayHttp);
 
@@ -145,7 +146,8 @@ try
             var createdAt = DateTimeOffset.UtcNow;
             var envelope = EnvelopeCrypto.Encrypt(report, trust, "report", createdAt, createdAt.AddDays(7));
             await relay.SendEnvelopeAsync(trust, envelope);
-            WriteJson(new { sent = true, envelope.MessageId, report.ReportId, recipient_endpoint_id = trust.ClientEndpointId });
+            var recoverySent = await SendRecoveryCopyAsync(report, trust, createdAt);
+            WriteJson(new { sent = true, envelope.MessageId, report.ReportId, recipient_endpoint_id = trust.ClientEndpointId, recovery_copy_sent = recoverySent });
             return 0;
         }
         case ["configure-adapter", var projectId, var adapterId, var executablePath, .. var prefixArguments]:
@@ -230,7 +232,8 @@ async Task<IReadOnlyList<RemoteCommandResult>> ProcessRemoteCommandsAsync(Cancel
         new CliAdapterStore(stateDirectory),
         new CliAgentAdapter(taskStore),
         new LifecycleController(taskStore),
-        new CommandLedger(stateDirectory));
+        new CommandLedger(stateDirectory),
+        recoveryKeyStore);
     var results = await processor.ProcessOnceAsync(cancellationToken);
 
     foreach (var result in results.Where(item => item.ProjectId != "unknown"))
@@ -267,6 +270,7 @@ async Task<IReadOnlyList<RemoteCommandResult>> ProcessRemoteCommandsAsync(Cancel
             };
             var now = DateTimeOffset.UtcNow;
             await relay.SendEnvelopeAsync(trust, EnvelopeCrypto.Encrypt(report, trust, "report", now, now.AddDays(7)), cancellationToken);
+            await SendRecoveryCopyAsync(report, trust, now, cancellationToken);
         }
         catch (Exception exception) when (exception is ProjectScopeException or KeyNotFoundException or InvalidOperationException)
         {
@@ -274,4 +278,20 @@ async Task<IReadOnlyList<RemoteCommandResult>> ProcessRemoteCommandsAsync(Cancel
         }
     }
     return results;
+}
+
+async Task<bool> SendRecoveryCopyAsync(ProjectReport report, EndpointTrust trust, DateTimeOffset createdAt,
+    CancellationToken cancellationToken = default)
+{
+    var recovery = await recoveryKeyStore.LoadAsync(cancellationToken);
+    if (recovery is null || recovery.AccountId != trust.AccountId) return false;
+    var key = Base64Url.Decode(recovery.RecoveryKeyMaterial);
+    try
+    {
+        var envelope = EnvelopeCrypto.Encrypt(report, key, trust.DeviceEndpointId,
+            $"recovery_{trust.AccountId}", "report", createdAt, createdAt.AddDays(7));
+        await relay.SendEnvelopeAsync(trust, envelope, cancellationToken);
+        return true;
+    }
+    finally { System.Security.Cryptography.CryptographicOperations.ZeroMemory(key); }
 }

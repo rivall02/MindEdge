@@ -36,6 +36,8 @@ These are the remaining implementation and validation gaps after the current ver
 
 ## P0 — Implement recovery-key onboarding and encrypted-history recovery
 
+**Status:** Closed as GitHub issue #4 after user-held key generation/export/verification, DPAPI-protected connector enrollment, per-report recovery ciphertext, account-authorized history retrieval, and loss/wrong-key UX were implemented and tested.
+
 **Problem:** Email recovery correctly revokes endpoints, but user-held recovery keys and historical ciphertext recovery are not implemented.
 
 **Acceptance criteria:**
@@ -173,6 +175,8 @@ Berikut celah implementasi dan validasi yang tersisa setelah alur vertikal saat 
 - Operator menerima kesehatan layanan, kedalaman antrean, penghapusan data kedaluwarsa, dan peringatan penyalahgunaan.
 
 ## P0 — Onboarding kunci pemulihan dan pemulihan riwayat terenkripsi
+
+**Status:** Ditutup sebagai GitHub issue #4 setelah pembuatan/ekspor/verifikasi kunci milik pengguna, enrollment connector terlindungi DPAPI, ciphertext pemulihan per laporan, pengambilan riwayat dengan otorisasi akun, serta UX kehilangan/kunci salah diimplementasikan dan diuji.
 
 **Masalah:** Pemulihan email mencabut endpoint dengan benar, tetapi kunci pemulihan milik pengguna dan pemulihan ciphertext historis belum ada.
 

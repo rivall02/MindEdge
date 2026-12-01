@@ -11,6 +11,7 @@ node_modules/
 packages/*/node_modules/
 .dotnet/
 .dotnet-home/
+.dotnet-cli/
 
 # Environment and secrets
 .env

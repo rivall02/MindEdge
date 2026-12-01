@@ -1,3 +1,5 @@
+import type { EncryptedEnvelope } from '@mindedge/contracts'
+
 export interface AccountSession {
   accountId: string
   sessionToken: string
@@ -45,6 +47,18 @@ export class AccountClient {
   async completeRecovery(token: string, password: string, signal?: AbortSignal): Promise<void> {
     const response = await this.#post('/v1/recovery/complete', { token, password }, signal)
     if (response.status !== 204) throw await AccountClientError.fromResponse(response)
+  }
+
+  async loadRecoveryHistory(session: AccountSession, signal?: AbortSignal): Promise<EncryptedEnvelope[]> {
+    const response = await fetch(`${this.#baseUrl}/v1/recovery/history`, {
+      headers: { authorization: `Bearer ${session.sessionToken}` },
+      cache: 'no-store',
+      signal,
+    })
+    if (!response.ok) throw await AccountClientError.fromResponse(response)
+    const body = await response.json() as { messages?: unknown }
+    if (!Array.isArray(body.messages)) throw new AccountClientError('Relay returned invalid recovery history.', 'invalid_response')
+    return body.messages as EncryptedEnvelope[]
   }
 
   #post(path: string, body: unknown, signal?: AbortSignal): Promise<Response> {

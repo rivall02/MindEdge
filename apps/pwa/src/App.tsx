@@ -13,6 +13,7 @@ import { AccessScreen } from './components/AccessScreen'
 import { Brand } from './components/Brand'
 import { PairingScreen } from './components/PairingScreen'
 import { LanguageSwitch } from './components/LanguageSwitch'
+import { RecoveryKeyPanel } from './components/RecoveryKeyPanel'
 import type { AccountSession } from './data/account-client'
 import type { PairedEndpoint } from './data/pairing-client'
 import { RelayClient, RelayClientError } from './data/relay-client'
@@ -270,7 +271,7 @@ export default function App() {
     )
   }
 
-  if (session !== 'preview' && (!pairedEndpoint || pairingMode)) {
+  if (session !== 'preview' && ((!pairedEndpoint && reports.length === 0) || pairingMode)) {
     return (
       <div className="app-shell access-shell" ref={root}>
         <SignalField />
@@ -285,6 +286,7 @@ export default function App() {
           }}
           onSignOut={() => { setSession(null); setPairedEndpoints([]); setSelectedEndpointId(null) }}
           onCancel={pairedEndpoint ? () => setPairingMode(false) : undefined}
+          onRecovered={(recovered) => { setReports(recovered); setRelayState('cached'); setPairingMode(false) }}
         />
       </div>
     )
@@ -380,6 +382,15 @@ export default function App() {
                 ? <ul className="report-activity">{[...report.completed_work, ...report.recent_changes].slice(0, 4).map((item, index) => <li key={`${index}-${item}`}>{translateReportText(language, item)}</li>)}</ul>
                 : <p className="setup-hint">{t('No activity yet. Send a report from Windows.')}</p>}
             </section>
+
+            {session !== 'preview' && pairedEndpoint && (
+              <RecoveryKeyPanel
+                language={language}
+                session={session}
+                endpoint={pairedEndpoint}
+                onRecovered={(recovered) => { setReports(recovered); setRelayState('cached') }}
+              />
+            )}
           </div>
 
           <aside className="control-column" aria-label={t('Project operations')}>

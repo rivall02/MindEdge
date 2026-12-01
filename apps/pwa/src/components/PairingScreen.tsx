@@ -4,6 +4,8 @@ import type { AccountSession } from '../data/account-client'
 import { PairingClient, PairingClientError, parsePairingPayload, type PairedEndpoint } from '../data/pairing-client'
 import { Brand } from './Brand'
 import { type Language, translate } from '../i18n'
+import type { ProjectReport } from '@mindedge/contracts'
+import { RecoveryKeyPanel } from './RecoveryKeyPanel'
 
 interface PairingScreenProps {
   language: Language
@@ -11,9 +13,10 @@ interface PairingScreenProps {
   onPaired(endpoint: PairedEndpoint): void
   onSignOut(): void
   onCancel?(): void
+  onRecovered(reports: ProjectReport[]): void
 }
 
-export function PairingScreen({ language, session, onPaired, onSignOut, onCancel }: PairingScreenProps) {
+export function PairingScreen({ language, session, onPaired, onSignOut, onCancel, onRecovered }: PairingScreenProps) {
   const t = (value: string) => translate(language, value)
   const abortRef = useRef<AbortController | null>(null)
   const [payload, setPayload] = useState('')
@@ -87,6 +90,7 @@ export function PairingScreen({ language, session, onPaired, onSignOut, onCancel
         </form>
         <button className="access-mode" type="button" onClick={() => { abortRef.current?.abort(); onCancel ? onCancel() : onSignOut() }}>{t(onCancel ? 'Cancel' : 'Sign out')}</button>
       </section>
+      {!onCancel && <RecoveryKeyPanel language={language} session={session} onRecovered={onRecovered} />}
     </main>
   )
 }

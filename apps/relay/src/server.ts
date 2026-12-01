@@ -245,6 +245,20 @@ async function routePublic(
     response.writeHead(204).end()
     return true
   }
+  if (request.method === 'GET' && path === '/v1/recovery/history' && accounts) {
+    const accountId = await authenticateAccount(request, accounts)
+    if (!await enforceQuota(`account:${accountId}`, 120, 15 * 60_000, 'account', accountId, response, path)) return true
+    const messages = await options.store.listForRecipient(recoveryRecipient(accountId))
+    await audit.record({
+      event_type: 'recovery_history_accessed',
+      actor_type: 'account',
+      actor_id: accountId,
+      client_ip: anonymous,
+      details: { encrypted_message_count: messages.length },
+    })
+    writeJson(response, 200, { messages })
+    return true
+  }
   if (request.method === 'POST' && path === '/v1/pairing/start' && pairing) {
     const body = requireRecord(await readJsonBody(request))
     const challenge = pairing.start(requireString(body.device_endpoint_id), requireString(body.device_name), requireString(body.device_public_key))
@@ -336,6 +350,13 @@ async function routeAuthenticated(
       writeJson(response, 403, { error: 'sender_mismatch' })
       return
     }
+    if (typeof value.recipient_endpoint_id === 'string' && value.recipient_endpoint_id.startsWith('recovery_')) {
+      const accountId = await authenticator.accountForEndpoint(endpointId)
+      if (!accountId || value.recipient_endpoint_id !== recoveryRecipient(accountId) || value.message_type_class !== 'report') {
+        writeJson(response, 403, { error: 'target_mismatch' })
+        return
+      }
+    }
     const stored = await store.put(value)
     if (stored.message_type_class === 'instruction' || stored.message_type_class === 'approval') {
       await audit.record({ event_type: 'control_action', actor_type: 'endpoint', actor_id: endpointId, client_ip: anonymousIp, details: { message_class: stored.message_type_class, recipient_endpoint_id: stored.recipient_endpoint_id } })
@@ -360,6 +381,10 @@ async function routeAuthenticated(
   }
 
   writeJson(response, 404, { error: 'not_found' })
+}
+
+function recoveryRecipient(accountId: string): string {
+  return `recovery_${accountId}`
 }
 
 // ---------------------------------------------------------------------------

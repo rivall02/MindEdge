@@ -11,6 +11,12 @@ public sealed record RemoteApprovalDecision(
     string DeviceId, string ProjectId, string AgentId, string TaskId, string AdapterId, string Decision,
     string StepUpMethod, DateTimeOffset DecidedAt, DateTimeOffset ExpiresAt);
 
+public sealed record RecoveryKeyEnrollment(
+    string ContractKind, string ProtocolVersion, string AccountId, string DeviceId,
+    string RecoveryKeyMaterial, DateTimeOffset CreatedAt, DateTimeOffset ExpiresAt);
+
+public sealed record RecoveryKeyState(string AccountId, string RecoveryKeyMaterial, DateTimeOffset EnrolledAt);
+
 public sealed record RemoteCommandResult(
     string InstructionId, string IdempotencyKey, string Status, string Detail, string ProjectId,
     string TaskId, int? ProcessId, DateTimeOffset ObservedAt);

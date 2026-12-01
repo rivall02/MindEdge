@@ -7,6 +7,8 @@ import {
   derivePairingEnvelopeKey,
   generateEnvelopeKey,
   generatePairingKeyPair,
+  generateRecoveryKey,
+  parseRecoveryKey,
 } from '../dist/index.js'
 
 const route = {
@@ -73,4 +75,12 @@ test('derives the same pairing key without exporting either private key', async 
   assert.notDeepEqual(wrongContextKey, clientKey)
   assert.equal(device.privateKey.extractable, false)
   assert.equal(client.privateKey.extractable, false)
+})
+
+test('exports a checksum-protected recovery key and rejects typing errors', async () => {
+  const { rawKey, recoveryCode } = await generateRecoveryKey()
+  assert.deepEqual(await parseRecoveryKey(recoveryCode), rawKey)
+  const changed = recoveryCode.slice(0, -1) + (recoveryCode.endsWith('A') ? 'B' : 'A')
+  await assert.rejects(parseRecoveryKey(changed), /checksum/i)
+  await assert.rejects(parseRecoveryKey('not-a-recovery-key'), /format/i)
 })

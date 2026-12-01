@@ -155,6 +155,29 @@ try
         "tampered envelope message ID is rejected",
         () => EnvelopeCrypto.Decrypt<ProjectReport>(changedMessageId, reverseTrust));
 
+    var recoveryKey = System.Security.Cryptography.RandomNumberGenerator.GetBytes(32);
+    var recoveryRecipient = $"recovery_{trust.AccountId}";
+    var recoveryEnvelope = EnvelopeCrypto.Encrypt(report, recoveryKey, trust.DeviceEndpointId,
+        recoveryRecipient, "report", DateTimeOffset.UtcNow, DateTimeOffset.UtcNow.AddDays(7));
+    var recoveryTrust = trust with
+    {
+        DeviceEndpointId = recoveryRecipient,
+        ClientEndpointId = trust.DeviceEndpointId,
+        EnvelopeKey = Base64Url.Encode(recoveryKey),
+    };
+    var recoveredReport = EnvelopeCrypto.Decrypt<ProjectReport>(recoveryEnvelope, recoveryTrust);
+    Check("recovery vault report opens only with the user-held key", () => recoveredReport.ReportId == report.ReportId);
+    var wrongRecoveryKey = System.Security.Cryptography.RandomNumberGenerator.GetBytes(32);
+    var wrongRecoveryTrust = recoveryTrust with
+    {
+        EnvelopeKey = Base64Url.Encode(wrongRecoveryKey),
+    };
+    Rejects<System.Security.Cryptography.CryptographicException>(
+        "wrong recovery key cannot open vault ciphertext",
+        () => EnvelopeCrypto.Decrypt<ProjectReport>(recoveryEnvelope, wrongRecoveryTrust));
+    System.Security.Cryptography.CryptographicOperations.ZeroMemory(recoveryKey);
+    System.Security.Cryptography.CryptographicOperations.ZeroMemory(wrongRecoveryKey);
+
     var commandLedger = new CommandLedger(stateRoot);
     var decision = new RemoteApprovalDecision("approval_decision", "1.0", "approval_validation", "instruction_validation",
         "account_validation", pairingContext.DeviceId, "git-project", "agent_validation", "task_validation",

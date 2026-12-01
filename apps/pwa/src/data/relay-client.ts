@@ -73,6 +73,19 @@ export class RelayClient {
     return this.#send(decision, 'approval', decision.expires_at, signal)
   }
 
+  async enrollRecoveryKey(accountId: string, recoveryKeyMaterial: string, signal?: AbortSignal): Promise<string> {
+    const createdAt = new Date()
+    return this.#send({
+      contract_kind: 'recovery_key_enrollment',
+      protocol_version: '1.0',
+      account_id: accountId,
+      device_id: this.#deviceEndpointId,
+      recovery_key_material: recoveryKeyMaterial,
+      created_at: createdAt.toISOString(),
+      expires_at: new Date(createdAt.getTime() + 10 * 60_000).toISOString(),
+    }, 'event', new Date(createdAt.getTime() + 10 * 60_000).toISOString(), signal)
+  }
+
   async requestWake(signal?: AbortSignal): Promise<string> {
     const response = await fetch(`${this.#baseUrl}/v1/wake/${encodeURIComponent(this.#deviceEndpointId)}`, {
       method: 'POST', headers: { authorization: `Bearer ${this.#endpointToken}` }, cache: 'no-store', signal,
@@ -121,7 +134,7 @@ function isEnvelope(value: unknown): value is EncryptedEnvelope {
   return record.contract_kind === 'encrypted_envelope' && record.protocol_version === '1.0' && typeof record.ciphertext === 'string'
 }
 
-function isProjectReport(value: unknown): value is ProjectReport {
+export function isProjectReport(value: unknown): value is ProjectReport {
   if (typeof value !== 'object' || value === null) return false
   const record = value as Record<string, unknown>
   return record.contract_kind === 'report'

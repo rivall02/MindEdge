@@ -11,12 +11,28 @@ public sealed class RemoteCommandProcessor(
     CliAdapterStore adapters,
     CliAgentAdapter agent,
     LifecycleController lifecycle,
-    CommandLedger ledger)
+    CommandLedger ledger,
+    ProtectedStateStore<RecoveryKeyState> recoveryKeyStore)
 {
     public async Task<IReadOnlyList<RemoteCommandResult>> ProcessOnceAsync(CancellationToken cancellationToken = default)
     {
         var inbox = await relay.LoadInboxAsync(trust, cancellationToken);
         var results = new List<RemoteCommandResult>();
+
+        foreach (var envelope in inbox.Where(item => item.MessageTypeClass == "event"))
+        {
+            try
+            {
+                var enrollment = EnvelopeCrypto.Decrypt<RecoveryKeyEnrollment>(envelope, trust);
+                ValidateRecoveryEnrollment(enrollment);
+                var key = Base64Url.Decode(enrollment.RecoveryKeyMaterial);
+                if (key.Length != 32) throw new InvalidOperationException("Recovery key material is invalid.");
+                System.Security.Cryptography.CryptographicOperations.ZeroMemory(key);
+                await recoveryKeyStore.SaveAsync(new RecoveryKeyState(
+                    enrollment.AccountId, enrollment.RecoveryKeyMaterial, DateTimeOffset.UtcNow), cancellationToken);
+            }
+            finally { await relay.DeleteMessageAsync(trust, envelope.MessageId, cancellationToken); }
+        }
 
         foreach (var envelope in inbox.Where(item => item.MessageTypeClass == "approval"))
         {
@@ -44,6 +60,14 @@ public sealed class RemoteCommandProcessor(
             finally { await relay.DeleteMessageAsync(trust, envelope.MessageId, cancellationToken); }
         }
         return results;
+    }
+
+    private void ValidateRecoveryEnrollment(RecoveryKeyEnrollment enrollment)
+    {
+        if (enrollment.ContractKind != "recovery_key_enrollment" || enrollment.ProtocolVersion != "1.0" ||
+            enrollment.AccountId != trust.AccountId || enrollment.DeviceId != trust.DeviceEndpointId ||
+            enrollment.ExpiresAt <= DateTimeOffset.UtcNow || enrollment.CreatedAt > DateTimeOffset.UtcNow.AddMinutes(1))
+            throw new UnauthorizedAccessException("Recovery key enrollment is invalid, expired, or targets another endpoint.");
     }
 
     private void ValidateApproval(RemoteApprovalDecision decision)

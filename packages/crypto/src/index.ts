@@ -78,6 +78,38 @@ export function generateEnvelopeKey(): Uint8Array {
   return crypto.getRandomValues(new Uint8Array(32))
 }
 
+const recoveryPrefix = 'ME-RK1'
+
+export async function generateRecoveryKey(): Promise<{ rawKey: Uint8Array; recoveryCode: string }> {
+  const rawKey = generateEnvelopeKey()
+  return { rawKey, recoveryCode: await formatRecoveryKey(rawKey) }
+}
+
+export async function formatRecoveryKey(rawKey: Uint8Array): Promise<string> {
+  assertKey(rawKey)
+  const material = toBase64Url(rawKey)
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', ownedBuffer(rawKey)))
+  return `${recoveryPrefix}.${material}.${toBase64Url(digest.slice(0, 6))}`
+}
+
+export async function parseRecoveryKey(value: string): Promise<Uint8Array> {
+  const parts = value.trim().split('.')
+  if (parts.length !== 3 || parts[0] !== recoveryPrefix) throw new RecoveryKeyError('Recovery key format is invalid.')
+  let rawKey: Uint8Array
+  try { rawKey = fromBase64Url(parts[1]) } catch { throw new RecoveryKeyError('Recovery key format is invalid.') }
+  if (rawKey.byteLength !== 32) throw new RecoveryKeyError('Recovery key length is invalid.')
+  const expected = await formatRecoveryKey(rawKey)
+  if (!constantTimeEqual(encoder.encode(expected), encoder.encode(value.trim()))) {
+    throw new RecoveryKeyError('Recovery key checksum does not match.')
+  }
+  return rawKey
+}
+
+export function exportRecoveryKeyMaterial(rawKey: Uint8Array): string {
+  assertKey(rawKey)
+  return toBase64Url(rawKey)
+}
+
 export interface PairingKeyPair {
   privateKey: CryptoKey
   publicKey: string
@@ -181,5 +213,12 @@ export class EnvelopeDecryptionError extends Error {
   constructor(message: string, options?: ErrorOptions) {
     super(message, options)
     this.name = 'EnvelopeDecryptionError'
+  }
+}
+
+export class RecoveryKeyError extends Error {
+  constructor(message: string) {
+    super(message)
+    this.name = 'RecoveryKeyError'
   }
 }
