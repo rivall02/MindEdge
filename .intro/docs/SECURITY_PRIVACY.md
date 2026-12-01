@@ -116,3 +116,113 @@ Remote access requires an available, authenticated, and connected device or a su
 
 Formal threat modeling, regulatory scope, security standards, incident response ownership, and assurance targets remain **TBD**.
 
+---
+
+# Keamanan dan Privasi — Bahasa Indonesia
+
+## Prinsip
+
+MindEdge menerapkan keamanan dan privasi sejak desain. Kepemilikan pengguna, persetujuan eksplisit, hak akses minimum, transparansi, dan kemampuan pemulihan adalah kualitas produk wajib.
+
+## Tujuan keamanan
+
+- Lindungi kerahasiaan, integritas, dan ketersediaan data pengguna serta sistem terhubung.
+- Pastikan tindakan dapat dikaitkan dengan aktor terautentikasi atau otomatisasi yang diizinkan.
+- Cegah lapisan kecerdasan, plugin, dan konten yang diambil melewati kebijakan.
+- Batasi dampak kredensial, integrasi, perangkat, atau agent yang disusupi.
+- Sediakan audit dan pemulihan bagi tindakan yang berdampak.
+
+## Batas kepercayaan
+
+Batas potensial meliputi klien pengguna, perangkat lokal/jarak jauh, infrastruktur relay, layanan cloud, penyedia AI, plugin, integrasi pihak ketiga, penyimpanan memori, dan sandbox eksekusi. Rincian deployment saat dokumen dibuat masih **TBD**.
+
+## Kendali yang diperlukan
+
+### Identitas dan akses
+
+- Autentikasi pengguna dan perangkat yang kuat
+- Otorisasi dengan hak akses minimum
+- Token berbatas kemampuan dan dapat dicabut
+- Visibilitas serta penghentian sesi
+- Autentikasi tambahan untuk tindakan sensitif
+- Pemisahan antara membaca, mengusulkan, menyetujui, dan menjalankan
+
+### Perlindungan data
+
+- Enkripsi saat transit dan tersimpan bila sesuai
+- Penyimpanan dan rotasi kredensial yang aman
+- Minimisasi data dan klasifikasi sensitivitas
+- Masa simpan, ekspor, dan penghapusan yang dapat diatur
+- Cadangan, verifikasi integritas, dan pemulihan
+- Batas pembagian data ke penyedia yang jelas
+
+### Keselamatan eksekusi
+
+- Sandbox bila memungkinkan
+- Deklarasi kemampuan alat yang eksplisit
+- Persetujuan manusia untuk tindakan sensitif
+- Kebijakan izin/tolak, batas, dan timeout
+- Idempotensi atau konfirmasi untuk operasi sensitif terhadap pengulangan
+- Jalur rollback atau pemulihan bila secara teknis mungkin
+
+### Keselamatan AI dan agent
+
+- Perlakukan output model dan konten yang diambil sebagai tidak tepercaya.
+- Lindungi dari prompt injection langsung maupun tidak langsung.
+- Jaga otorisasi di luar penalaran model.
+- Validasi argumen dan keluaran alat.
+- Hindari rahasia dalam prompt, log, atau memori.
+- Batasi otonomi melalui kebijakan dan batas yang terukur.
+
+### Audit dan pemantauan
+
+- Catat akses dan tindakan yang relevan bagi keamanan.
+- Lindungi catatan audit dari perubahan tanpa izin.
+- Tunjukkan kepada pengguna apa yang terjadi, siapa pelakunya, dan izin yang dipakai.
+- Deteksi perilaku izin, perangkat, dan otomatisasi yang mencurigakan.
+- Tentukan respons insiden dan prosedur notifikasi.
+
+## Persyaratan privasi
+
+- Persetujuan harus spesifik, mudah dipahami, dan dapat dicabut.
+- Pengumpulan dibatasi pada tujuan yang dinyatakan.
+- Bedakan data hasil inferensi dari fakta yang diberikan pengguna.
+- Memori dapat diperiksa dan dikoreksi.
+- Data privat tidak boleh menjadi data pelatihan model tanpa izin yang eksplisit, dipahami, dan sesuai syarat penyedia yang diverifikasi.
+- Kecerdasan proaktif tidak boleh berubah menjadi pengawasan terus-menerus.
+
+## Tindakan berisiko tinggi
+
+Transaksi keuangan, perubahan kredensial, perluasan izin, operasi berkas destruktif, deployment, publikasi, konfigurasi sistem, komunikasi eksternal, dan kendali perangkat fisik memerlukan kebijakan khusus serta persetujuan yang sesuai.
+
+## Batas akses jarak jauh
+
+Akses jarak jauh memerlukan perangkat yang tersedia, terautentikasi, dan terhubung atau relay yang didukung. MindEdge tidak boleh menjanjikan kendali sistem offline. Status koneksi, kemampuan yang diminta, dan status persetujuan harus terlihat oleh pengguna.
+
+## Kendali MVP dari pendiri
+
+- Pairing perangkat membutuhkan akun MindEdge terautentikasi dan konfirmasi QR.
+- Beberapa perangkat Windows memerlukan identitas dan batas izin berbeda.
+- Reconnect atau upaya wake otomatis tidak melanjutkan agent secara otomatis.
+- Agent mulai, lanjut setelah reconnect/wake, dan tindakan berisiko tinggi memerlukan konfirmasi biometrik/PIN.
+- Emergency Stop wajib tersedia dan cakupannya jelas untuk perangkat, proyek, atau agent terpilih.
+- Status, laporan, dan log di relay disimpan maksimal tujuh hari.
+- Ringkasan laporan adalah bawaan; log lengkap diaktifkan eksplisit per proyek.
+- Rahasia, kredensial, dan token harus disaring dan tidak disimpan sebagai konten relay.
+- WhatsApp/Telegram hanya boleh menerima peringatan singkat; laporan lengkap dan rincian sensitif tetap di alur PWA terlindungi.
+- Connector Windows memakai izin minimum dan dibatasi ke proyek, agent, serta folder yang disetujui.
+- Agent hanya boleh dimulai jarak jauh pada Windows yang tersedia, terautentikasi, dan terhubung dengan persetujuan awal.
+- Eksekusi latar belakang harus membatasi durasi, CPU/RAM, jaringan, suhu, dan baterai secara terlihat.
+- Pemulihan akun memakai email dengan waktu terbatas.
+- Email harus terverifikasi sebelum pairing, koneksi proyek, atau kendali jarak jauh.
+- Pemulihan akun berhasil mencabut semua sesi dan koneksi perangkat.
+- Perangkat dipasangkan lagi setelah pemulihan akun; state persetujuan PIN/biometrik lokal dibuat ulang.
+- Kunci enkripsi ujung ke ujung hanya dipulihkan melalui kunci pemulihan milik pengguna.
+- Jika semua perangkat tepercaya dan kunci pemulihan hilang, data historis terenkripsi tidak dapat dipulihkan.
+
+## Ancaman yang perlu dinilai
+
+Pengambilalihan akun/perangkat, pencurian token/kredensial, plugin berbahaya dan rantai pasok, prompt injection dan racun memori, kebocoran lintas pengguna/proyek, penyamaran relay dan serangan man-in-the-middle, tindakan otonom tanpa izin, tindakan destruktif/berulang, perubahan audit, eksfiltrasi melalui penyedia AI/integrasi, serta inferensi data pribadi sensitif.
+
+Model ancaman formal, cakupan regulasi, standar keamanan, kepemilikan respons insiden, dan target jaminan pada saat dokumen dibuat masih **TBD**. Lihat model ancaman terbaru dan temuan SEC-05 sebelum menggunakan kontrol berisiko tinggi.
+

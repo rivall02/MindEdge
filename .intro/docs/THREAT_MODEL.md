@@ -8,9 +8,9 @@ This threat model covers the personal-account MVP: PWA (TypeScript/React), manag
 
 1. **Pairing & Key Agreement**:
    - Curve: NIST P-256 (`secp256r1`) ECDH.
-   - Key Derivation: HKDF-SHA-256 with 32-byte salt and info parameter `mindedge-p256-aes256gcm-pairing`.
+   - Key Derivation: HKDF-SHA-256 with salt `SHA256(pairingId)` and JSON-encoded context `['MindEdge pairing key','1.0',deviceEndpointId,clientEndpointId]`.
    - Output: 256-bit symmetric AES-GCM key (`aes-256-gcm`).
-   - Pairing Lifespan: 10-minute expiry on pairing challenge; one-time claim by PWA; confirmation step by Windows connector; replay attempts rejected.
+   - Pairing Lifespan: 5-minute expiry on pairing challenge; one-time claim by PWA; confirmation step by Windows connector; replay attempts rejected.
    - Endpoint Authentication: Bearer tokens hashed with SHA-256 before relay storage; raw bearer tokens never persisted on relay.
 
 2. **Authenticated Encryption (E2EE)**:
@@ -19,11 +19,11 @@ This threat model covers the personal-account MVP: PWA (TypeScript/React), manag
    - Relay Access: Relay only validates envelope structure and routes opaque ciphertext; relay possesses no decryption keys and cannot read plaintext.
 
 3. **Secret Storage & Memory Lifetime**:
-   - Windows Connector: Endpoint identity and derived symmetric keys are protected via Windows DPAPI (`DataProtectionScope.CurrentUser`) in user-scoped local app data. Plaintext secrets are never stored in registry or unencrypted files.
+   - Windows Connector: Endpoint trust and derived symmetric keys are protected via current-user Windows DPAPI in user-scoped local app data. Plaintext secrets are never stored in registry or unencrypted files.
    - PWA (Browser): Endpoint credentials, derived AES keys, and decrypted reports are strictly held in memory during the active session. They are never written to `localStorage`, `sessionStorage`, or IndexedDB.
 
 4. **WebAuthn Step-up & Action Authorization**:
-   - High-risk actions (`start`, `resume`, `pause`, `stop`, `force_stop`) mandate an authenticated biometric or device-PIN approval decision signed via WebAuthn (`userVerification: required`).
+   - High-risk actions currently trigger a local WebAuthn user-verification ceremony in the PWA, but the resulting approval is not bound to a server-verified WebAuthn signature. This is an open security gap (SEC-05); high-risk remote control is experimental.
    - Approval decisions are scoped to a specific `account_id`, `action`, target device, and 5-minute expiry.
    - Ordinary instructions are bounded, target-specific, and protected with an idempotency key.
 
@@ -60,7 +60,7 @@ This threat model covers the personal-account MVP: PWA (TypeScript/React), manag
 |---|---|---|
 | Credential stuffing/account takeover | Remote device control | Verified email, strong password hashing (scrypt / Argon2id), rate limits, session revocation, anomaly alerts |
 | Stolen mobile session | Unauthorized instructions | In-memory key material, session expiry, revocation on security version bump, step-up biometric/PIN approval |
-| QR interception/replay | Rogue device pairing | Short-lived one-time QR (10m), two-endpoint confirmation, replay rejection, public-key verification |
+| QR interception/replay | Rogue device pairing | Short-lived one-time QR (5m), two-endpoint confirmation, replay rejection, public-key verification |
 | Relay compromise | Data disclosure or message tampering | End-to-end encryption (AES-256-GCM), authenticated messages with AAD routing, metadata minimization, no server decryption capability |
 | Command replay | Duplicate execution | Nonce/sequence, expiry (15m), idempotency ledger on connector |
 | Prompt injection from project/log | Unsafe agent action | Treat content as untrusted, deterministic policy outside model, scoped tools, allow-listed folders |
@@ -92,7 +92,7 @@ This threat model covers the personal-account MVP: PWA (TypeScript/React), manag
 - [x] Modify ciphertext or routing metadata in transit (rejected by AES-GCM tag verification).
 - [x] Send instruction without valid target or beyond expiry (rejected by validator).
 - [x] Unapproved folder escape via traversal or symlink (rejected by `ProjectPathPolicy`).
-- [x] Force-stop applied without step-up approval (rejected by `RemoteCommandProcessor`).
+- [x] Force-stop without a matching approval-decision envelope is rejected by `RemoteCommandProcessor`; cryptographic WebAuthn proof is not yet verified (SEC-05).
 - [x] Account recovery revokes all existing paired endpoints and active sessions (verified by account & relay test suite).
 - [x] Impersonate another sender endpoint on relay (rejected by endpoint authenticator).
 
@@ -104,8 +104,83 @@ This threat model covers the personal-account MVP: PWA (TypeScript/React), manag
 - Wake support varies by hardware and network (wake signal sent != device awake).
 - Metadata (endpoint IDs, message sizes, timestamps) remains observable to the relay network operator.
 - Independent third-party cryptographic and penetration review must be commissioned prior to production release.
+- SEC-05: WebAuthn proof is not cryptographically bound to the approval envelope or verified by the relay/connector.
 
 ## Review gates
 
 Before public release, conduct dependency review, secret scanning, abuse testing, update-channel review, and an independent security assessment appropriate to project maturity.
+
+---
+
+# Model Ancaman MVP — Bahasa Indonesia
+
+## Cakupan
+
+Model ini mencakup MVP akun pribadi: PWA TypeScript/React, relay terkelola/mandiri Node.js/TypeScript, Connector Windows .NET 10, proyek, adapter agent, laporan terenkripsi ujung ke ujung, pairing, pemulihan, dan kendali jarak jauh.
+
+## Dasar kriptografi dan protokol yang diimplementasikan
+
+1. **Pairing dan pertukaran kunci:** ECDH NIST P-256 (`secp256r1`); HKDF-SHA-256 dengan salt `SHA256(pairingId)` dan konteks JSON `['MindEdge pairing key','1.0',deviceEndpointId,clientEndpointId]`; menghasilkan kunci AES-GCM 256-bit. Pairing berlaku lima menit, diklaim sekali oleh PWA, dikonfirmasi Connector Windows, dan replay ditolak. Bearer token endpoint disimpan sebagai hash SHA-256 di relay.
+2. **Enkripsi terautentikasi:** AES-256-GCM memakai IV/nonce 12 byte dan tag 16 byte. AAD berisi representasi JSON kanonis metadata perutean; perubahan metadata menggagalkan verifikasi tag. Relay memvalidasi struktur dan meneruskan ciphertext tanpa kunci dekripsi.
+3. **Penyimpanan rahasia:** Connector melindungi kepercayaan endpoint dan kunci simetris turunan dengan Windows DPAPI untuk pengguna saat ini. PWA menahan kredensial endpoint, kunci AES, dan laporan yang didekripsi hanya selama sesi di memori, tanpa `localStorage`, `sessionStorage`, atau IndexedDB.
+4. **WebAuthn dan otorisasi tindakan:** Tindakan berisiko tinggi saat ini memicu verifikasi pengguna WebAuthn lokal, tetapi keputusan persetujuan belum diikat ke tanda tangan WebAuthn yang diverifikasi server. Ini celah keamanan terbuka SEC-05; kendali jarak jauh berisiko tinggi masih eksperimental. Keputusan persetujuan memuat akun, tindakan, target, serta kedaluwarsa lima menit. Instruksi biasa dibatasi pada target dan kunci idempotensi.
+5. **Pencabutan dan pemulihan:** Pemulihan email menaikkan `security_version`, mencabut sesi serta bearer token endpoint yang terkait, dan mewajibkan pairing ulang lewat QR. Reconnect/wake hanya mengembalikan pengamatan, tidak melanjutkan agent otomatis.
+
+## Aset terlindungi
+
+Identitas akun/perangkat; kunci enkripsi/pemulihan; source dan metadata proyek; instruksi, laporan, log, serta bukti agent; kredensial penyedia dan rahasia lokal; kemampuan kendali perangkat; keputusan persetujuan dan catatan audit.
+
+## Pihak yang dapat menyerang
+
+Penyerang akun jarak jauh, operator relay jahat/disusupi, penyerang jaringan, konten proyek atau prompt injection berbahaya, penyedia/agent/plugin AI disusupi, malware lokal tanpa hak istimewa, konfigurasi self-hosted berbahaya, serta kesalahan pengguna atau perangkat hilang.
+
+## Ancaman utama dan mitigasi
+
+| Ancaman | Dampak | Mitigasi wajib |
+|---|---|---|
+| Credential stuffing/pengambilalihan akun | Kendali perangkat jarak jauh | Email terverifikasi, hash kata sandi kuat, rate limit, pencabutan sesi, peringatan anomali |
+| Sesi mobile dicuri | Instruksi tanpa izin | Kunci hanya di memori, sesi kedaluwarsa, pencabutan saat versi keamanan naik, persetujuan biometrik/PIN yang diverifikasi |
+| QR disadap/diulang | Pairing perangkat jahat | QR sekali pakai lima menit, konfirmasi dua endpoint, tolak replay, verifikasi kunci publik |
+| Relay disusupi | Data bocor atau pesan diubah | Enkripsi ujung ke ujung AES-256-GCM, AAD, minimisasi metadata, tanpa dekripsi server |
+| Perintah diulang | Eksekusi ganda | Nonce/urutan, kedaluwarsa singkat, ledger idempotensi connector |
+| Prompt injection dalam proyek/log | Tindakan agent tidak aman | Konten tidak tepercaya, kebijakan deterministik di luar model, alat dan folder berbatas izin |
+| Rahasia bocor dalam log | Kredensial disusupi | Penyaringan lokal API key/token/header, daftar izin, filter sensitivitas, tanpa plaintext relay |
+| Salah target perangkat/proyek | Perubahan tidak diinginkan | Identitas kanonis, konteks target terlihat, tolak ambiguitas |
+| Adapter/plugin jahat | Eskalasi izin | Paket bertanda tangan/berintegritas, sandbox kemampuan, tinjauan, pencabutan, executable dalam daftar izin |
+| Penyalahgunaan izin connector | Host disusupi | Layanan per pengguna berhak minimum, folder/proses sempit, tanpa shell arbitrer |
+| Berhenti paksa merusak state | Pekerjaan tidak lengkap/terkunci | Upayakan berhenti aman, label degradasi, inspeksi state, panduan pemulihan |
+| Email pemulihan disusupi | Akun diambil alih | Pemulihan terbatas waktu, cabut semua endpoint, notifikasi keamanan |
+| Kunci pemulihan hilang | Riwayat hilang permanen | Onboarding jelas, verifikasi cadangan milik pengguna, akibat tidak dapat dipulihkan dijelaskan jujur |
+| Denial of service | Pemantauan/kendali hilang | Backoff, antrean, kuota, kesehatan layanan, opsi self-hosted |
+| Pembaruan jahat | Rantai pasok disusupi | Rilis bertanda tangan, pemeriksaan integritas, rollback, target build dapat direproduksi |
+
+## Invariant keamanan
+
+- Relay tidak dapat mendekripsi laporan proyek atau instruksi.
+- Output model tidak dapat memberikan izin.
+- Reconnect tidak dapat melanjutkan eksekusi tanpa persetujuan.
+- Folder dan proses yang tidak disetujui tetap tidak dapat diakses.
+- Setiap perintah jarak jauh memiliki target dan kedaluwarsa jelas.
+- Emergency Stop melaporkan hasil yang diamati, bukan sekadar permintaan.
+- Pemulihan akun mencabut sesi dan perangkat lama.
+- Rahasia disaring sebelum meninggalkan Windows.
+
+## Kasus penyalahgunaan yang diuji
+
+- [x] QR kedaluwarsa atau telah diklaim ulang ditolak state machine.
+- [x] Perintah yang sudah dieksekusi ditolak ledger.
+- [x] Ciphertext atau metadata yang diubah ditolak tag AES-GCM.
+- [x] Instruksi tanpa target valid atau melewati masa berlaku ditolak validator.
+- [x] Keluar dari folder terizin lewat traversal/symlink ditolak `ProjectPathPolicy`.
+- [x] Berhenti paksa tanpa envelope persetujuan yang cocok ditolak `RemoteCommandProcessor`; bukti WebAuthn kriptografis belum diverifikasi (SEC-05).
+- [x] Pemulihan akun mencabut endpoint dan sesi lama menurut tes akun/relay.
+- [x] Penyamaran endpoint pengirim ditolak autentikator relay.
+
+## Risiko tersisa dan kebutuhan audit
+
+Endpoint yang disusupi dapat membuka plaintext yang tersedia di sana; serangan side-channel OS/perangkat keras terhadap DPAPI/Web Crypto; berhenti paksa tidak menjamin konsistensi berkas agent; dukungan wake bervariasi; metadata endpoint, ukuran, dan waktu masih terlihat operator relay; SEC-05 belum diperbaiki. Audit kriptografi dan penetration test pihak ketiga diperlukan sebelum rilis produksi.
+
+## Gerbang tinjauan
+
+Sebelum rilis publik, lakukan tinjauan dependensi, pemindaian rahasia, tes penyalahgunaan, tinjauan kanal pembaruan, dan penilaian keamanan independen sesuai kematangan proyek.
 

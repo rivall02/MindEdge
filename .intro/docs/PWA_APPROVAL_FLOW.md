@@ -130,3 +130,88 @@ The PWA may show decrypted cached reports. It cannot claim live control when the
 - Offline state never appears controllable.
 - Sensitive content never appears in external messaging alerts.
 
+---
+
+# Spesifikasi PWA dan Alur Persetujuan — Bahasa Indonesia
+
+## Tujuan
+
+PWA adalah pengalaman seluler utama untuk Android, iPhone, dan iPad. Ia memberikan pemahaman status dengan cepat dan kendali terbatas tanpa menjadi remote desktop penuh.
+
+## Navigasi utama
+
+Akun/keamanan; perangkat; proyek; agent/tugas aktif; laporan/peringatan; persetujuan; audit/pemulihan.
+
+## Layar status inti
+
+Dalam target 30 detik, tampilkan perangkat dan proyek terpilih; state langsung/terdegradasi/offline dan waktu konfirmasi; state agent/tugas; pekerjaan selesai dan sedang berjalan; bukti verifikasi; error/hambatan; tindakan pengguna yang diperlukan; pembaruan berikutnya; serta Emergency Stop.
+
+## Alur autentikasi
+
+### Pendaftaran dan login
+
+Akun email/kata sandi; verifikasi email sebelum pairing atau kendali jarak jauh; pembatasan permintaan dan pengelolaan sesi; reset kata sandi melalui email terbatas waktu.
+
+### Pairing perangkat
+
+Pengguna terautentikasi. Windows menampilkan QR sekali pakai. PWA memindai dan menampilkan identitas perangkat. Pengguna mengonfirmasi pada kedua endpoint. Penyelesaian pairing dapat diaudit.
+
+### Persetujuan tambahan
+
+Konfirmasi biometrik/PIN diperlukan untuk mulai menjalankan agent jarak jauh pertama kali, melanjutkan setelah reconnect/wake, dan tindakan berisiko tinggi. Instruksi biasa dalam sesi aktif yang telah disetujui memakai interaksi langsung kecuali risiko/kebijakan memerlukan step-up. Implementasi saat ini belum memverifikasi bukti WebAuthn secara kriptografis pada penerima; lihat SEC-05.
+
+## Tingkat risiko tindakan
+
+| Tingkat | Contoh | Perlakuan bawaan |
+|---|---|---|
+| Rendah | Baca status, minta laporan | Tanpa step-up |
+| Sedang | Instruksi biasa dengan cakupan jelas | Konfirmasi sesi aktif |
+| Tinggi | Mulai/lanjut agent, perubahan berkas luas, operasi shell/sistem | Biometrik/PIN |
+| Kritis | Perluasan izin, perubahan kredensial, tindakan destruktif/sistem | Step-up eksplisit dan akibat yang jelas; bisa dilarang |
+
+Klasifikasi risiko ditentukan kebijakan, bukan model sendiri.
+
+## Alur mulai jarak jauh
+
+1. Pilih perangkat.
+2. Pilih proyek.
+3. Pilih agent atau terima yang terakhir digunakan.
+4. Masukkan instruksi awal berbatas.
+5. Tampilkan target dan profil sumber daya yang penting.
+6. Minta persetujuan biometrik/PIN.
+7. Kirim permintaan mulai yang kedaluwarsa dan idempoten.
+8. Tampilkan penerimaan, lalu state tugas yang diamati.
+
+## Alur instruksi
+
+Instruksi biasa mengutamakan kecepatan. Perangkat, proyek, dan agent tetap terlihat. MindEdge memvalidasi target dan menampilkan status pengiriman/penerimaan tanpa formulir konfirmasi panjang pada setiap pesan.
+
+## Alur Emergency Stop
+
+Selalu terlihat untuk tugas aktif; target perangkat/proyek/agent jelas; kirim berhenti prioritas tinggi; tampilkan diminta, sedang berhenti, berhenti, gagal, atau tidak diketahui; bedakan penghentian normal/paksa; sediakan state setelah berhenti dan panduan pemulihan.
+
+## Laporan dan notifikasi
+
+Status langsung di PWA, laporan atas permintaan, laporan milestone, peringatan penting segera, heartbeat adaptif setelah insiden, mode tenang setelah tiga heartbeat stabil atau pemulihan terverifikasi, dan hanya peringatan umum di WhatsApp/Telegram. Ini persyaratan produk; periksa implementasi terkini sebelum menganggap semua tersedia.
+
+## Perilaku offline
+
+PWA boleh menampilkan laporan cache yang didekripsi. Ia tidak boleh mengklaim kendali langsung saat connector tidak tersedia. Tindakan yang tidak dapat dikirim diblokir, bukan diam-diam diantrekan, kecuali permintaan aman dan kedaluwarsa yang didefinisikan kebijakan.
+
+## Perilaku pemulihan
+
+Pemulihan email mencabut semua sesi/perangkat. PWA meminta login dan pairing ulang. Riwayat terenkripsi membutuhkan kunci pemulihan milik pengguna; kehilangan kunci dijelaskan sebelum pemulihan selesai.
+
+## Aksesibilitas dan kegunaan
+
+Status tidak hanya memakai warna; tindakan risiko tinggi menjelaskan akibatnya secara sederhana; target sentuh dan tipografi cocok untuk seluler; state loading, kosong, terdegradasi, offline, ditolak, dan error jelas; identitas perangkat/proyek tetap terlihat saat kontrol; tindakan destruktif/irreversibel dibedakan secara visual.
+
+## Kriteria penerimaan
+
+- Pengguna memahami kesehatan proyek dalam 30 detik.
+- Target terpilih tidak ambigu.
+- Mulai/lanjut/tindakan risiko tinggi memerlukan step-up yang tervalidasi.
+- Emergency Stop menunjukkan hasil teramati.
+- State offline tidak tampak dapat dikendalikan.
+- Konten sensitif tidak muncul di notifikasi eksternal.
+
