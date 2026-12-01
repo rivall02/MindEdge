@@ -124,3 +124,98 @@ WhatsApp and Telegram receive only generic alerts such as “A project needs att
 - Managed and self-hosted relays pass the same protocol tests.
 - Generic notification delivery does not expose sensitive project details.
 
+---
+
+# Spesifikasi Relay dan Enkripsi Ujung ke Ujung — Bahasa Indonesia
+
+## Tujuan
+
+Relay menghubungkan PWA dan Connector Windows tepercaya lintas jaringan tanpa dapat membaca laporan proyek, log, atau instruksi yang terenkripsi ujung ke ujung.
+
+## Bentuk deployment
+
+- **Relay terkelola:** Dioperasikan MindEdge untuk kemudahan.
+- **Relay mandiri:** Dioperasikan pengguna dengan protokol dan perilaku yang sama.
+
+Keduanya harus memakai protokol berversi, aturan masa simpan, syarat autentikasi, dan format ciphertext yang sama.
+
+## Tanggung jawab relay
+
+- Mengautentikasi akun dan endpoint perangkat/klien terdaftar.
+- Meneruskan pesan terenkripsi ke penerima yang dituju.
+- Menyimpan status, laporan, dan log yang diizinkan dalam bentuk terenkripsi hingga tujuh hari.
+- Menegakkan kuota, kedaluwarsa, penghapusan, serta metadata pencegahan replay.
+- Menjaga metadata operasi dan audit keamanan seminimal mungkin.
+- Mendukung pencabutan perangkat dan pembatalan sesi.
+- Mengirim pemicu notifikasi umum tanpa membaca laporan.
+
+## Hal di luar tanggung jawab relay
+
+Mendekripsi isi proyek, membuat laporan, menjalankan perintah proyek, menyimpan kredensial penyedia, memulihkan riwayat tanpa kunci pemulihan pengguna, atau memperluas izin perangkat/proyek.
+
+## Model kepercayaan
+
+Relay dipercaya untuk ketersediaan dan perutean, bukan kerahasiaan laporan. Klien endpoint dipercaya hanya setelah autentikasi akun, pairing, pendaftaran kunci, dan pemeriksaan kebijakan. Relay mungkin melihat ID akun/endpoint, ukuran pesan, waktu, target, kedaluwarsa, dan state pengiriman; metadata harus diminimalkan.
+
+## Peran kunci
+
+- Kunci identitas akun atau ikatan autentikasi setara.
+- Kunci enkripsi/penandatanganan bagi setiap connector Windows dan klien tepercaya.
+- Kunci sesi yang diturunkan atau dinegosiasikan per sesi aman.
+- Kunci pemulihan yang dipegang pengguna untuk riwayat terenkripsi.
+
+Algoritme dan pustaka pasti memerlukan audit kriptografi tersendiri. Jangan merancang kriptografi buatan sendiri.
+
+## Alur pairing
+
+1. Akun terverifikasi memulai pairing.
+2. Connector Windows membuat payload QR sekali pakai berumur pendek.
+3. PWA memindai QR dan menampilkan identitas perangkat.
+4. Pengguna mengonfirmasi kedua endpoint.
+5. Endpoint membuat ikatan kunci tepercaya.
+6. Relay hanya mencatat identitas perutean dan materi publik yang diperlukan.
+7. QR kedaluwarsa dan tidak dapat dipakai ulang.
+
+## Envelope pesan
+
+Envelope yang terlihat relay hanya memuat metadata perutean yang perlu: `protocol_version`, `message_id`, `sender_endpoint_id`, `recipient_endpoint_id`, `message_type_class`, `created_at`, `expires_at`, `sequence_or_nonce`, `ciphertext`, dan data integritas/autentikasi. Nama proyek, instruksi, log, dan rincian laporan berada di dalam ciphertext.
+
+## Masa simpan
+
+- Status/laporan/log terenkripsi kedaluwarsa setelah tujuh hari.
+- Perintah dan persetujuan memakai masa berlaku lebih singkat sesuai tugas.
+- Tanda terima dan metadata keamanan memiliki aturan masa simpan tersendiri.
+- Permintaan penghapusan pengguna menghapus ciphertext yang memenuhi syarat sebelum jadwal kedaluwarsa.
+- Cadangan mengikuti penghapusan akhirnya dan jendela pemulihan yang terdokumentasi.
+
+## Pemulihan dan pencabutan
+
+- Pemulihan email mengembalikan akses akun, bukan rahasia enkripsi.
+- Pemulihan berhasil mencabut semua sesi dan koneksi perangkat.
+- Perangkat harus dipasangkan ulang.
+- Ciphertext lama hanya dapat dipulihkan dengan kunci pemulihan milik pengguna.
+- Jika semua perangkat tepercaya dan kunci pemulihan hilang, ciphertext historis tidak dapat dipulihkan.
+- Endpoint dicabut tidak dapat mendekripsi pesan mendatang atau mengirim perintah yang diterima.
+
+## Notifikasi
+
+WhatsApp dan Telegram, jika kelak didukung, hanya menerima peringatan umum seperti “Sebuah proyek perlu perhatian; buka MindEdge.” Rincian sensitif tetap terenkripsi dan hanya tersedia melalui PWA.
+
+## Kompatibilitas relay terkelola dan mandiri
+
+Gunakan tes kepatuhan protokol bersama, negosiasi versi serta jendela dukungan, ekspor/impor data terenkripsi bila mungkin, tanpa ketergantungan plaintext khusus relay terkelola, serta diagnosis kesehatan/pembaruan self-hosted tanpa kebocoran konten.
+
+## Kendali penyalahgunaan dan keandalan
+
+Pembatasan per akun/endpoint, ukuran pesan/antrean, pencegahan replay, penolakan perintah kedaluwarsa, pengiriman idempoten, backpressure dan percobaan ulang berbatas, audit pemulihan/pairing/pencabutan/autentikasi gagal, serta ketahanan terhadap denial-of-service dan enumerasi.
+
+## Kriteria penerimaan
+
+- Pemeriksaan relay tidak dapat mengungkap isi laporan, log, atau instruksi.
+- Penerima mendeteksi manipulasi atau pesan dari pengirim yang salah.
+- Perintah kedaluwarsa atau replay ditolak.
+- Masa simpan laporan tujuh hari ditegakkan.
+- Pemulihan akun mencabut setiap endpoint sebelumnya.
+- Relay terkelola dan mandiri lulus tes protokol yang sama.
+- Notifikasi umum tidak mengungkap rincian proyek sensitif.
+
