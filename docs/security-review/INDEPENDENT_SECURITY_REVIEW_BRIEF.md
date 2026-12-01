@@ -13,7 +13,7 @@ MindEdge implements an end-to-end encrypted protocol across three runtime tiers:
 - **Key Agreement**: NIST P-256 (`secp256r1`) ECDH (`ECDH.Create(ECCurve.NamedCurves.nistP256)` in .NET, `SubtleCrypto.deriveBits` in browser).
 - **KDF**: HKDF-SHA-256, with salt `SHA256(pairingId)` and JSON-encoded context `['MindEdge pairing key','1.0',deviceEndpointId,clientEndpointId]`.
 - **Payload Encryption**: AES-256-GCM (12-byte random IV, 16-byte authentication tag).
-- **Authenticated Additional Data (AAD)**: Deterministic JSON representation of envelope routing metadata; auditors must compare the exact field order and encoding in both runtimes.
+- **Authenticated Additional Data (AAD)**: Deterministic JSON array `['1.0',message_id,sender_endpoint_id,recipient_endpoint_id,message_type_class,created_at,expires_at]`; auditors must compare exact encoding in both runtimes.
 - **Secret Storage**: Windows DPAPI for the current user on Windows; session memory on PWA (no browser disk persistence).
 - **Token Storage**: SHA-256 digest of bearer tokens stored on relay; timing-safe comparison on authentication.
 
@@ -67,6 +67,7 @@ The following automated test suites execute in CI/CD and validate the implemente
 | SEC-03 | Recovery Key | Medium | Account recovery revokes endpoints, but user-held offline recovery key not yet exported in PWA onboarding. | In Progress (Issue #4) | Implementing recovery key onboarding and encrypted vault history recovery. |
 | SEC-04 | Independent Audit Sign-off | External | Formal assessment by certified third-party firm. | Open (External Dependency) | Audit brief prepared; requires contractual engagement by founder. |
 | SEC-05 | WebAuthn approval binding | High | PWA currently creates a local WebAuthn credential but the approval sent to the connector is not cryptographically bound to its signature. | Open | Add server-verified assertion/challenge and bind the result to action, account, target, and expiry before relying on high-risk remote controls. |
+| SEC-06 | Envelope message ID authentication | High | The initial AAD omitted `message_id`, allowing a relay to relabel a ciphertext envelope. | Remediated in local MVP; external review pending | Bind message ID in TypeScript and .NET AAD; regression tests and cross-runtime E2E pass. Existing pre-fix envelopes are incompatible. |
 
 ---
 
@@ -87,7 +88,7 @@ MindEdge menerapkan protokol terenkripsi ujung ke ujung di tiga lingkungan runti
 - **Pertukaran kunci:** ECDH NIST P-256 (`secp256r1`), melalui `ECDH.Create(ECCurve.NamedCurves.nistP256)` di .NET dan `SubtleCrypto.deriveBits` di browser.
 - **KDF:** HKDF dengan SHA-256 dan salt 32 byte; konteks turunan pairing harus diverifikasi terhadap implementasi aktual sebelum audit.
 - **Enkripsi payload:** AES-256-GCM, IV acak 12 byte, dan tag autentikasi 16 byte.
-- **Additional Authenticated Data (AAD):** Representasi JSON deterministik dari metadata perutean envelope. Auditor harus mencocokkan daftar field dan kanonisasi persis dengan implementasi, bukan hanya uraian dokumen.
+- **Additional Authenticated Data (AAD):** Array JSON deterministik `['1.0',message_id,sender_endpoint_id,recipient_endpoint_id,message_type_class,created_at,expires_at]`. Auditor perlu mencocokkan encoding persis di kedua runtime.
 - **Penyimpanan rahasia:** Windows DPAPI pada Windows; memori sesi pada PWA tanpa penyimpanan disk browser.
 - **Penyimpanan token:** Digest SHA-256 bearer token disimpan di relay; autentikasi memakai perbandingan yang aman terhadap waktu.
 
@@ -117,3 +118,4 @@ Auditor diminta memeriksa secara khusus:
 | SEC-03 | Kunci pemulihan | Sedang | Pemulihan akun mencabut endpoint, tetapi kunci pemulihan offline milik pengguna belum dapat diekspor saat onboarding. | Dalam pengerjaan (Issue #4) | Onboarding kunci pemulihan dan pemulihan riwayat vault terenkripsi. |
 | SEC-04 | Persetujuan audit independen | Eksternal | Penilaian resmi oleh pihak ketiga bersertifikasi. | Terbuka | Brief siap; kontrak audit memerlukan keterlibatan pendiri. |
 | SEC-05 | Pengikatan persetujuan WebAuthn | Tinggi | PWA membuat kredensial WebAuthn lokal, tetapi persetujuan ke connector belum diikat secara kriptografis pada tanda tangannya. | Terbuka | Verifikasi assertion/challenge di server dan ikat hasilnya pada tindakan, akun, target, serta kedaluwarsa sebelum kontrol jarak jauh berisiko tinggi dianggap aman. |
+| SEC-06 | Autentikasi ID envelope | Tinggi | AAD awal tidak memuat `message_id`, sehingga relay dapat mengganti label ID ciphertext. | Diperbaiki pada MVP lokal; menunggu audit luar | Ikat ID pesan pada AAD TypeScript/.NET; tes regresi dan E2E lintas runtime lulus. Envelope lama tidak kompatibel. |

@@ -32,13 +32,18 @@ test('rejects routing metadata tampering', async () => {
     decryptEnvelope({ ...envelope, recipient_endpoint_id: 'attacker_phone' }, key),
     EnvelopeDecryptionError,
   )
+  await assert.rejects(
+    decryptEnvelope({ ...envelope, message_id: 'message_replayed_under_new_id' }, key),
+    EnvelopeDecryptionError,
+  )
 })
 
 test('rejects ciphertext tampering and a wrong key', async () => {
   const key = generateEnvelopeKey()
   const envelope = await encryptEnvelope({ safe: true }, route, key)
-  const last = envelope.ciphertext.at(-1)
-  const tampered = { ...envelope, ciphertext: `${envelope.ciphertext.slice(0, -1)}${last === 'A' ? 'B' : 'A'}` }
+  const bytes = Buffer.from(envelope.ciphertext, 'base64url')
+  bytes[0] ^= 1
+  const tampered = { ...envelope, ciphertext: bytes.toString('base64url') }
   await assert.rejects(decryptEnvelope(tampered, key), EnvelopeDecryptionError)
   await assert.rejects(decryptEnvelope(envelope, generateEnvelopeKey()), EnvelopeDecryptionError)
 })

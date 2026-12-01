@@ -150,6 +150,10 @@ try
     Rejects<System.Security.Cryptography.CryptographicException>(
         "tampered envelope routing is rejected",
         () => EnvelopeCrypto.Decrypt<ProjectReport>(tampered, reverseTrust));
+    var changedMessageId = encrypted with { MessageId = "message_replayed_under_new_id" };
+    Rejects<System.Security.Cryptography.CryptographicException>(
+        "tampered envelope message ID is rejected",
+        () => EnvelopeCrypto.Decrypt<ProjectReport>(changedMessageId, reverseTrust));
 
     var commandLedger = new CommandLedger(stateRoot);
     var decision = new RemoteApprovalDecision("approval_decision", "1.0", "approval_validation", "instruction_validation",

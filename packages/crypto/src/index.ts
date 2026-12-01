@@ -18,7 +18,8 @@ export async function encryptEnvelope(
 ): Promise<EncryptedEnvelope> {
   assertKey(rawKey)
   const nonce = crypto.getRandomValues(new Uint8Array(12))
-  const authenticationData = canonicalAuthenticationData(route)
+  const messageId = `message_${crypto.randomUUID().replaceAll('-', '')}`
+  const authenticationData = canonicalAuthenticationData(route, messageId)
   const key = await crypto.subtle.importKey('raw', ownedBuffer(rawKey), 'AES-GCM', false, ['encrypt'])
   const plaintext = encoder.encode(JSON.stringify(payload))
   const encrypted = await crypto.subtle.encrypt(
@@ -30,7 +31,7 @@ export async function encryptEnvelope(
   return {
     contract_kind: 'encrypted_envelope',
     protocol_version: '1.0',
-    message_id: `message_${crypto.randomUUID().replaceAll('-', '')}`,
+    message_id: messageId,
     ...route,
     sequence_or_nonce: toBase64Url(nonce),
     ciphertext: toBase64Url(new Uint8Array(encrypted)),
@@ -50,7 +51,7 @@ export async function decryptEnvelope<T>(
     created_at: envelope.created_at,
     expires_at: envelope.expires_at,
   }
-  const expectedAuthenticationData = canonicalAuthenticationData(route)
+  const expectedAuthenticationData = canonicalAuthenticationData(route, envelope.message_id)
   if (!constantTimeEqual(fromBase64Url(envelope.authentication_data), expectedAuthenticationData)) {
     throw new EnvelopeDecryptionError('Envelope routing metadata authentication failed.')
   }
@@ -136,9 +137,10 @@ export async function derivePairingEnvelopeKey(
   return new Uint8Array(derived)
 }
 
-function canonicalAuthenticationData(route: EnvelopeRoute): Uint8Array {
+function canonicalAuthenticationData(route: EnvelopeRoute, messageId: string): Uint8Array {
   return encoder.encode(JSON.stringify([
     '1.0',
+    messageId,
     route.sender_endpoint_id,
     route.recipient_endpoint_id,
     route.message_type_class,

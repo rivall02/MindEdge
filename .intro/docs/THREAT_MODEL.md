@@ -15,7 +15,7 @@ This threat model covers the personal-account MVP: PWA (TypeScript/React), manag
 
 2. **Authenticated Encryption (E2EE)**:
    - Algorithm: AES-256-GCM (12-byte IV/nonce, 16-byte authentication tag).
-   - Additional Authenticated Data (AAD): Canonical JSON string of routing metadata (`version`, `message_id`, `recipient_endpoint_id`, `sender_endpoint_id`, `message_type_class`, `created_at`, `expires_at`). Any alteration of routing metadata invalidates the auth tag.
+   - Additional Authenticated Data (AAD): Canonical JSON array of `['1.0', message_id, sender_endpoint_id, recipient_endpoint_id, message_type_class, created_at, expires_at]`. Altering these routing fields invalidates the auth tag.
    - Relay Access: Relay only validates envelope structure and routes opaque ciphertext; relay possesses no decryption keys and cannot read plaintext.
 
 3. **Secret Storage & Memory Lifetime**:
@@ -121,7 +121,7 @@ Model ini mencakup MVP akun pribadi: PWA TypeScript/React, relay terkelola/mandi
 ## Dasar kriptografi dan protokol yang diimplementasikan
 
 1. **Pairing dan pertukaran kunci:** ECDH NIST P-256 (`secp256r1`); HKDF-SHA-256 dengan salt `SHA256(pairingId)` dan konteks JSON `['MindEdge pairing key','1.0',deviceEndpointId,clientEndpointId]`; menghasilkan kunci AES-GCM 256-bit. Pairing berlaku lima menit, diklaim sekali oleh PWA, dikonfirmasi Connector Windows, dan replay ditolak. Bearer token endpoint disimpan sebagai hash SHA-256 di relay.
-2. **Enkripsi terautentikasi:** AES-256-GCM memakai IV/nonce 12 byte dan tag 16 byte. AAD berisi representasi JSON kanonis metadata perutean; perubahan metadata menggagalkan verifikasi tag. Relay memvalidasi struktur dan meneruskan ciphertext tanpa kunci dekripsi.
+2. **Enkripsi terautentikasi:** AES-256-GCM memakai IV/nonce 12 byte dan tag 16 byte. AAD adalah array JSON kanonis `['1.0', message_id, sender_endpoint_id, recipient_endpoint_id, message_type_class, created_at, expires_at]`; perubahan field ini menggagalkan verifikasi tag. Relay memvalidasi struktur dan meneruskan ciphertext tanpa kunci dekripsi.
 3. **Penyimpanan rahasia:** Connector melindungi kepercayaan endpoint dan kunci simetris turunan dengan Windows DPAPI untuk pengguna saat ini. PWA menahan kredensial endpoint, kunci AES, dan laporan yang didekripsi hanya selama sesi di memori, tanpa `localStorage`, `sessionStorage`, atau IndexedDB.
 4. **WebAuthn dan otorisasi tindakan:** Tindakan berisiko tinggi saat ini memicu verifikasi pengguna WebAuthn lokal, tetapi keputusan persetujuan belum diikat ke tanda tangan WebAuthn yang diverifikasi server. Ini celah keamanan terbuka SEC-05; kendali jarak jauh berisiko tinggi masih eksperimental. Keputusan persetujuan memuat akun, tindakan, target, serta kedaluwarsa lima menit. Instruksi biasa dibatasi pada target dan kunci idempotensi.
 5. **Pencabutan dan pemulihan:** Pemulihan email menaikkan `security_version`, mencabut sesi serta bearer token endpoint yang terkait, dan mewajibkan pairing ulang lewat QR. Reconnect/wake hanya mengembalikan pengamatan, tidak melanjutkan agent otomatis.

@@ -89,10 +89,11 @@ Keep `run` open in terminal 3. The PWA will show the adapter on its next report.
 - Pairing state is currently in relay memory and is lost on relay restart. The PWA stores no persistent pairing key.
 - Navigation and several dashboard cards still use prototype content. Treat only reports from a paired endpoint as live evidence.
 - There is no production installer, official Codex/Claude adapter, WebSocket, or WhatsApp/Telegram integration yet.
+- This pre-release build changed the encrypted-envelope AAD to authenticate `message_id`. Reports created before that change cannot be decrypted by the new build; start this trial with fresh local state.
 
 ---
 
-# Coba MVP MindEdge secara lokal
+# Coba MVP MindEdge secara lokal — Bahasa Indonesia
 
 Panduan ini menguji alur yang sudah diverifikasi pada satu komputer Windows: akun, verifikasi email, pairing, laporan proyek terenkripsi, dan agent uji. Gunakan akun serta proyek percobaan. Adapter Codex/Claude/Gemini asli dan deployment jarak jauh ke ponsel belum divalidasi.
 
@@ -183,3 +184,4 @@ Biarkan `run` terbuka di terminal 3. Adapter akan muncul di PWA setelah laporan 
 - Status pairing masih berada dalam memori relay dan hilang saat relay dimulai ulang. PWA tidak menyimpan kunci pairing secara permanen.
 - Navigasi dan beberapa kartu dashboard masih berisi konten prototipe. Anggap hanya laporan dari endpoint yang telah dipasangkan sebagai bukti langsung.
 - Installer produksi, adapter resmi Codex/Claude, WebSocket, dan integrasi WhatsApp/Telegram belum tersedia.
+- Build pra-rilis ini mengubah AAD envelope terenkripsi agar `message_id` ikut diautentikasi. Laporan dari build sebelumnya tidak dapat didekripsi oleh build baru; mulai percobaan ini dengan state lokal baru.
