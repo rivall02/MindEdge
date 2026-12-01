@@ -36,6 +36,8 @@ npm.cmd run dev --workspace @mindedge/pwa -- --host localhost
 
 The PWA now stops with a clear error if port 5173 is occupied. Stop the process using that port, then restart the PWA. If you are using an already running PWA on another port (for example 5174), restart the relay with `MINDEDGE_ALLOWED_ORIGIN` set to the exact PWA origin (for example `http://localhost:5174`). `localhost` and `127.0.0.1` are different browser origins. A mismatch can appear as “The relay could not be reached” even while `/health` works.
 
+The **EN / ID** switch is available on the sign-in, pairing, and dashboard screens. It changes interface guidance without reloading the page and remembers only the language preference. The dashboard explains the local trial and shows report-backed data; it does not display simulated progress or activity. A language change does not translate arbitrary project data supplied by an external agent.
+
 Open `http://localhost:5173`. Leave the relay address at `http://127.0.0.1:8787` and create an account with a password of at least 12 characters. Read the last `verification` token from the outbox in terminal 3:
 
 ```powershell
@@ -138,6 +140,8 @@ npm.cmd run dev --workspace @mindedge/pwa -- --host localhost
 ```
 
 Sekarang PWA akan berhenti dengan pesan yang jelas jika port 5173 sedang dipakai. Hentikan proses yang memakai port tersebut, lalu jalankan ulang PWA. Jika Anda sudah membuka PWA pada port lain (misalnya 5174), jalankan ulang relay dengan `MINDEDGE_ALLOWED_ORIGIN` sesuai origin PWA yang tepat (misalnya `http://localhost:5174`). `localhost` dan `127.0.0.1` adalah origin browser yang berbeda. Jika origin tidak cocok, pesan “The relay could not be reached” dapat muncul walaupun `/health` berfungsi.
+
+Tombol **EN / ID** tersedia di halaman masuk, pairing, dan dashboard. Tombol ini mengganti petunjuk antarmuka tanpa memuat ulang halaman dan hanya menyimpan pilihan bahasa. Dashboard menjelaskan percobaan lokal serta menampilkan data dari laporan; progres dan aktivitas contoh tidak ditampilkan. Mengganti bahasa tidak menerjemahkan sembarang data proyek dari agent eksternal.
 
 Buka `http://localhost:5173`. Biarkan alamat relay `http://127.0.0.1:8787`, lalu buat akun dengan kata sandi minimal 12 karakter. Baca token `verification` terakhir di terminal 3:
 

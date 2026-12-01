@@ -3,47 +3,24 @@ import { useGSAP } from '@gsap/react'
 import gsap from 'gsap'
 import {
   Activity,
-  Bell,
-  Bot,
-  Check,
-  ChevronRight,
   CircleStop,
-  FileText,
-  FolderKanban,
-  Gauge,
-  Laptop,
   Pause,
   ShieldCheck,
-  SlidersHorizontal,
-  Wifi,
   Send,
   Plus,
 } from 'lucide-react'
 import { AccessScreen } from './components/AccessScreen'
 import { Brand } from './components/Brand'
 import { PairingScreen } from './components/PairingScreen'
+import { LanguageSwitch } from './components/LanguageSwitch'
 import type { AccountSession } from './data/account-client'
 import type { PairedEndpoint } from './data/pairing-client'
 import { RelayClient, RelayClientError } from './data/relay-client'
 import type { CapabilityName, ProjectReport } from '@mindedge/contracts'
 import { performStepUp, StepUpError } from './data/step-up'
+import { initialLanguage, translate, translateReportText, type Language } from './i18n'
 
 gsap.registerPlugin(useGSAP)
-
-const navItems = [
-  { label: 'Overview', icon: Gauge },
-  { label: 'Devices', icon: Laptop },
-  { label: 'Projects', icon: FolderKanban },
-  { label: 'Agents', icon: Bot },
-  { label: 'Reports', icon: FileText },
-  { label: 'Security', icon: ShieldCheck },
-]
-
-const events = [
-  { time: 'Now', title: 'Running connector tests', detail: '18 of 18 checks passed', active: true },
-  { time: '2 min', title: 'Relay schema updated', detail: 'No breaking changes detected' },
-  { time: '7 min', title: 'Approval completed', detail: 'Dependency lockfile update' },
-]
 
 function GlassReflection() {
   return <span className="glass-reflection" aria-hidden="true" />
@@ -64,6 +41,8 @@ function SignalField() {
 }
 
 export default function App() {
+  const [language, setLanguage] = useState<Language>(initialLanguage)
+  const t = (value: string) => translate(language, value)
   const root = useRef<HTMLDivElement>(null)
   const ambient = useRef<gsap.core.Timeline | null>(null)
   const motionPausedRef = useRef(false)
@@ -81,7 +60,14 @@ export default function App() {
   const pairedEndpoint = pairedEndpoints.find((item) => item.clientEndpointId === selectedEndpointId) ?? pairedEndpoints[0] ?? null
 
   useEffect(() => {
+    document.documentElement.lang = language
+    try { localStorage.setItem('mindedge-language', language) } catch { /* Language still works for this tab. */ }
+  }, [language])
+
+  useEffect(() => {
     if (!pairedEndpoint) return
+    setReports([])
+    setRelayState('loading')
     const controller = new AbortController()
     const client = new RelayClient({
       baseUrl: pairedEndpoint.relayUrl,
@@ -220,6 +206,7 @@ export default function App() {
   }
 
   const report = reports[0]
+  const testAdapterReady = !!report && report.adapter_id !== 'adapter_local_readonly'
   const startWithInstruction = async (event: FormEvent) => {
     event.preventDefault()
     if (!pairedEndpoint || !report || !instructionText.trim()) return
@@ -277,7 +264,8 @@ export default function App() {
     return (
       <div className="app-shell access-shell" ref={root}>
         <SignalField />
-        <AccessScreen onSignedIn={setSession} onPreview={import.meta.env.DEV ? () => setSession('preview') : undefined} />
+        <div className="access-language"><LanguageSwitch language={language} onChange={setLanguage} /></div>
+        <AccessScreen language={language} onSignedIn={setSession} onPreview={import.meta.env.DEV ? () => setSession('preview') : undefined} />
       </div>
     )
   }
@@ -286,7 +274,9 @@ export default function App() {
     return (
       <div className="app-shell access-shell" ref={root}>
         <SignalField />
+        <div className="access-language"><LanguageSwitch language={language} onChange={setLanguage} /></div>
         <PairingScreen
+          language={language}
           session={session}
           onPaired={(endpoint) => {
             setPairedEndpoints((current) => [...current.filter((item) => item.deviceEndpointId !== endpoint.deviceEndpointId), endpoint])
@@ -306,46 +296,46 @@ export default function App() {
 
       <aside className="sidebar-shell glass-surface">
         <Brand />
-        <p className="section-label">Workspace</p>
-        <nav aria-label="Primary navigation">
-          {navItems.map(({ label, icon: Icon }, index) => (
-            <button className={`nav-item ${index === 0 ? 'is-active' : ''}`} key={label} type="button">
-              <Icon aria-hidden="true" />
-              <span>{label}</span>
-            </button>
-          ))}
-        </nav>
+        <p className="section-label">{t('Devices')}</p>
         <div className="device-card glass-card">
           <GlassReflection />
-          <div className="status-row"><span className={`status-dot ${relayState === 'live' ? 'safe' : ''}`} />{pairedEndpoint?.deviceName ?? 'Rhys-Laptop'}</div>
-          <p>Windows · {relayState === 'live' ? 'connected' : relayState}</p>
+          <div className="status-row"><span className={`status-dot ${relayState === 'live' ? 'safe' : ''}`} />{pairedEndpoint?.deviceName ?? t('No state yet')}</div>
+          <p>Windows · {t(relayState === 'live' ? 'connected' : relayState)}</p>
           <div className="device-rule" />
-          <span className="device-meta"><ShieldCheck aria-hidden="true" />Encrypted relay active</span>
-          {pairedEndpoints.length > 1 && <select className="device-select" aria-label="Select paired device" value={pairedEndpoint?.clientEndpointId} onChange={(event) => setSelectedEndpointId(event.target.value)}>{pairedEndpoints.map((endpoint) => <option value={endpoint.clientEndpointId} key={endpoint.clientEndpointId}>{endpoint.deviceName}</option>)}</select>}
-          {session !== 'preview' && <button className="add-device" type="button" onClick={() => setPairingMode(true)}><Plus aria-hidden="true" />Add device</button>}
+          <span className="device-meta"><ShieldCheck aria-hidden="true" />{t('Encrypted relay active')}</span>
+          {pairedEndpoints.length > 1 && <select className="device-select" aria-label={t('Select paired device')} value={pairedEndpoint?.clientEndpointId} onChange={(event) => setSelectedEndpointId(event.target.value)}>{pairedEndpoints.map((endpoint) => <option value={endpoint.clientEndpointId} key={endpoint.clientEndpointId}>{endpoint.deviceName}</option>)}</select>}
+          {session !== 'preview' && <button className="add-device" type="button" onClick={() => setPairingMode(true)}><Plus aria-hidden="true" />{t('Add device')}</button>}
         </div>
       </aside>
 
       <header className="topbar glass-surface">
         <Brand />
-        <strong>Project operations</strong>
+        <strong>{t('Project operations')}</strong>
         <div className="topbar-actions">
-          <span className="updated">{report ? `Updated ${new Date(report.generated_at).toLocaleTimeString()}` : 'Waiting for first report'}</span>
-          <button className="icon-button" type="button" onClick={toggleMotion} aria-pressed={motionPaused} aria-label={motionPaused ? 'Resume ambient motion' : 'Pause ambient motion'}>
+          <span className="updated">{report ? `${t('Updated')} ${new Date(report.generated_at).toLocaleTimeString(language === 'id' ? 'id-ID' : 'en-US')}` : t('Waiting for first report')}</span>
+          <LanguageSwitch language={language} onChange={setLanguage} />
+          <button className="icon-button" type="button" onClick={toggleMotion} aria-pressed={motionPaused} aria-label={t(motionPaused ? 'Resume ambient motion' : 'Pause ambient motion')}>
             {motionPaused ? <Activity aria-hidden="true" /> : <Pause aria-hidden="true" />}
           </button>
-          <button className="icon-button notification-button" type="button" aria-label="Notifications">
-            <Bell aria-hidden="true" /><span />
-          </button>
-          <span className="avatar" aria-label="Account Rhys">RH</span>
         </div>
       </header>
 
       <main>
         <section className="page-heading reveal">
-          <p className="mobile-context">Project operations</p>
-          <h1>Your work is still moving</h1>
-          <p>Monitor progress, review evidence, and approve high-risk actions from anywhere</p>
+          <p className="mobile-context">{t('Project operations')}</p>
+          <h1>{t('Your project at a glance')}</h1>
+          <p>{t('Reports come from your Windows connector. This local preview does not monitor Codex automatically.')}</p>
+        </section>
+
+        <section className="glass-card onboarding-card reveal" aria-labelledby="how-it-works">
+          <GlassReflection />
+          <h2 id="how-it-works">{t('How MindEdge works today')}</h2>
+          <ol>
+            <li>{t('1. Pair your Windows connector.')}</li>
+            <li>{t('2. Register a project and send a report from Windows.')}</li>
+            <li>{t('3. Review the report here. Test-agent controls are optional.')}</li>
+          </ol>
+          <p>{t('The connector sends reports manually in this build. Real coding-agent integration and remote phone access are not available yet.')}</p>
         </section>
 
         <div className="dashboard-grid">
@@ -353,99 +343,81 @@ export default function App() {
             <section className="glass-card project-card reveal">
               <GlassReflection />
               <div className="card-heading">
-                <div><span className="meta-label">Active project</span><h2>{report?.project_id ?? 'Waiting for report'}</h2></div>
-                <span className="running"><span className={`status-dot ${report?.task_state === 'running' ? 'active' : ''}`} />{report?.task_state ?? 'No state yet'}</span>
+                <div><span className="meta-label">{t('Active project')}</span><h2>{report?.project_id ?? t('Waiting for report')}</h2></div>
+                <span className="running"><span className={`status-dot ${report?.task_state === 'running' ? 'active' : ''}`} />{t(report?.task_state ?? 'No state yet')}</span>
               </div>
               <div className="task-block">
-                <span className="meta-label">Current task</span>
-                <h3>{report?.current_work ?? 'Send a report from the Windows connector to begin'}</h3>
-                <p>{report?.required_user_action ?? report?.limitations[0] ?? 'No verified evidence is available yet'}</p>
+                <span className="meta-label">{t('Current task')}</span>
+                <h3>{report ? translateReportText(language, report.current_work) : t('Send a report from the Windows connector to begin')}</h3>
+                <p>{report?.required_user_action ? translateReportText(language, report.required_user_action) : report?.limitations[0] ? translateReportText(language, report.limitations[0]) : t('No verified evidence is available yet')}</p>
               </div>
-              <div className="progress" aria-label="Task progress, step 7 of 10"><span /></div>
-              <div className="progress-meta"><span>Step 7 of 10</span><span>Estimated 6 min</span></div>
+              {report && <p className="report-timestamp">{t('Report received')}: {new Date(report.generated_at).toLocaleString(language === 'id' ? 'id-ID' : 'en-US')}. {t('This snapshot was sent manually from Windows.')}</p>}
             </section>
 
-            <section className="glass-card evidence-card reveal" aria-label="Project evidence">
+            <section className="glass-card evidence-card reveal" aria-label={t('Project evidence')}>
               <GlassReflection />
-              <div><strong>{report?.recent_changes.length ?? 0}</strong><span>recent changes</span></div>
-              <div><strong>{report?.verification_results.length ?? 0}</strong><span>verification results</span></div>
-              <div><strong className={report?.errors.length ? '' : 'success-text'}>{report?.errors.length ? 'Attention' : 'Clear'}</strong><span>{report?.errors.length ?? 0} errors</span></div>
+              <div><strong>{report ? report.recent_changes.length : '—'}</strong><span>{t('recent changes')}</span></div>
+              <div><strong>{report ? report.verification_results.length : '—'}</strong><span>{t('verification results')}</span></div>
+              <div><strong className={report && !report.errors.length ? 'success-text' : ''}>{report ? report.errors.length ? t('Attention') : t('Clear') : t('No data')}</strong><span>{report ? report.errors.length : '—'} {t('errors')}</span></div>
             </section>
 
             <section className="glass-card instruction-card reveal">
               <GlassReflection />
-              <div className="section-heading"><h2>Start a test agent</h2><span>PIN or biometric approval required</span></div>
+              <div className="section-heading"><h2>{t('Start a test agent')}</h2><span>{t('PIN or biometric approval required')}</span></div>
+              {!testAdapterReady && <p className="setup-hint">{t('To try this, configure the test adapter on Windows and send a new report first.')}</p>}
               <form onSubmit={startWithInstruction}>
-                <label className="sr-only" htmlFor="instruction">Task for the test agent</label>
-                <textarea id="instruction" value={instructionText} onChange={(event) => setInstructionText(event.target.value)} placeholder="Describe one bounded test task" disabled={!report || relayState !== 'live'} />
-                <button className="primary-button" type="submit" disabled={!instructionText.trim() || !report || relayState !== 'live'}><Send aria-hidden="true" />Approve and start</button>
+                <label className="sr-only" htmlFor="instruction">{t('Task for the test agent')}</label>
+                <textarea id="instruction" value={instructionText} onChange={(event) => setInstructionText(event.target.value)} placeholder={t('Describe one bounded test task')} disabled={!testAdapterReady || relayState !== 'live'} />
+                <button className="primary-button" type="submit" disabled={!instructionText.trim() || !testAdapterReady || relayState !== 'live'}><Send aria-hidden="true" />{t('Approve and start')}</button>
               </form>
-              {instructionState && <p className="delivery-state" role="status">{instructionState}</p>}
+              {instructionState && <p className="delivery-state" role="status">{t(instructionState)}</p>}
             </section>
 
             <section className="glass-card activity-card reveal">
               <GlassReflection />
-              <div className="section-heading"><h2>Live activity</h2><span>Meaningful updates only</span></div>
-              <div className="timeline">
-                {events.map((event) => (
-                  <div className="event" key={event.time}>
-                    <span className={`edge-node ${event.active ? 'is-active' : ''}`} />
-                    <time>{event.time}</time>
-                    <div><strong>{event.title}</strong><span>{event.detail}</span></div>
-                  </div>
-                ))}
-              </div>
+              <div className="section-heading"><h2>{t('Recent report activity')}</h2><span>{t('From your paired device')}</span></div>
+              {report && (report.completed_work.length || report.recent_changes.length)
+                ? <ul className="report-activity">{[...report.completed_work, ...report.recent_changes].slice(0, 4).map((item, index) => <li key={`${index}-${item}`}>{translateReportText(language, item)}</li>)}</ul>
+                : <p className="setup-hint">{t('No activity yet. Send a report from Windows.')}</p>}
             </section>
           </div>
 
-          <aside className="control-column" aria-label="Project controls">
+          <aside className="control-column" aria-label={t('Project operations')}>
             <section className="glass-card health-card reveal">
               <GlassReflection />
-              <h2>Connection health</h2>
-              <div className="status-row"><span className="status-dot safe" />Stable · encrypted</div>
-              <p>Latency 84 ms · last heartbeat 4 sec</p>
+              <h2>{t('Connection')}</h2>
+              <div className="status-row"><span className={`status-dot ${relayState === 'live' ? 'safe' : ''}`} />{t(relayState === 'live' ? 'Connected to relay' : relayState === 'cached' ? 'Showing saved report' : relayState === 'loading' ? 'Checking relay' : 'Relay unavailable')}</div>
+              <p>{report ? `${t('Report time')}: ${new Date(report.generated_at).toLocaleString(language === 'id' ? 'id-ID' : 'en-US')}` : t('No report received yet')}</p>
               <div className="divider" />
-              <span className="inline-meta"><Wifi aria-hidden="true" />Auto-reconnect enabled</span>
-              {relayState !== 'live' && <button className="wake-button" type="button" onClick={() => void requestWake()}>Attempt wake</button>}
-              {wakeState && <small className="wake-state" role="status">{wakeState}</small>}
+              {relayState !== 'live' && <button className="wake-button" type="button" onClick={() => void requestWake()}>{t('Attempt wake')}</button>}
+              {wakeState && <small className="wake-state" role="status">{t(wakeState)}</small>}
             </section>
 
             <section className="glass-card approval-card reveal">
               <GlassReflection />
-              <h2>Approval boundary</h2>
-              <p>Start, pause, resume, and force stop require your device biometric or PIN.</p>
-              <span className="risk-label">No pending request</span>
-              <div className="button-row"><button className="secondary-button approval-info" type="button" disabled>Protected <ShieldCheck aria-hidden="true" /></button></div>
+              <h2>{t('Approval boundary')}</h2>
+              <p>{t('Start, pause, resume, and force stop require your device biometric or PIN.')}</p>
+              <span className="risk-label">{t('No pending request')}</span>
+              <div className="button-row"><button className="secondary-button approval-info" type="button" disabled>{t('Protected')} <ShieldCheck aria-hidden="true" /></button></div>
             </section>
 
             <section className="glass-card controls-card reveal">
               <GlassReflection />
-              <h2>Quick controls</h2>
-              <button className="control-button" type="button" disabled={!report || relayState !== 'live'} onClick={() => void sendSensitiveAction(report?.task_state === 'running' ? 'pause_task' : 'start_task', report?.task_state === 'running' ? 'Pause the active agent at the operating-system boundary.' : instructionText.trim() || 'Continue the approved project task.')}><Pause aria-hidden="true" />{report?.task_state === 'running' ? 'Pause agent' : 'Start approved agent'}</button>
-              <p>Emergency stop requires PIN or biometrics</p>
+              <h2>{t('Quick controls')}</h2>
+              <button className="control-button" type="button" disabled={!testAdapterReady || relayState !== 'live'} onClick={() => void sendSensitiveAction(report?.task_state === 'running' ? 'pause_task' : 'start_task', report?.task_state === 'running' ? 'Pause the active agent at the operating-system boundary.' : instructionText.trim() || 'Continue the approved project task.')}><Pause aria-hidden="true" />{t(report?.task_state === 'running' ? 'Pause agent' : 'Start approved agent')}</button>
+              <p>{t('Emergency stop requires PIN or biometrics')}</p>
             </section>
 
             <button className="glass-card emergency-button reveal" type="button" disabled={!report || report.task_state !== 'running' || relayState !== 'live'} onClick={() => void sendSensitiveAction('force_stop_fallback', 'Emergency stop the active agent process and its child processes.')}>
               <GlassReflection />
               <CircleStop aria-hidden="true" />
-              <span><strong>Emergency stop</strong><small>Ends the active agent process</small></span>
+              <span><strong>{t('Emergency stop')}</strong><small>{t('Ends the active agent process')}</small></span>
             </button>
           </aside>
         </div>
       </main>
 
-      <nav className="mobile-nav glass-surface" aria-label="Mobile navigation">
-        {[
-          ['Status', Activity],
-          ['Devices', Laptop],
-          ['Projects', FolderKanban],
-          ['More', SlidersHorizontal],
-        ].map(([label, Icon], index) => {
-          const NavIcon = Icon as typeof Activity
-          return <button className={index === 0 ? 'is-active' : ''} type="button" key={label as string}><NavIcon aria-hidden="true" /><span>{label as string}</span></button>
-        })}
-      </nav>
-      <span className="sr-only" aria-live="polite">{motionPaused ? 'Ambient motion paused' : 'Ambient motion running'}</span>
+      <span className="sr-only" aria-live="polite">{t(motionPaused ? 'Ambient motion paused' : 'Ambient motion running')}</span>
     </div>
   )
 }
