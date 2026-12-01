@@ -184,3 +184,119 @@ These are proposed acceptance targets, not measured results:
 6. License and contribution governance are approved.
 7. A technical validation plan is approved without installing production dependencies.
 
+---
+
+# Ringkasan MVP MindEdge — Bahasa Indonesia
+
+## Status saat brief dibuat
+
+- **Fase:** 0 — Visi, Konsep, dan Fondasi Produk
+- **Tujuan:** Menyatukan arah produk untuk tinjauan pendiri sebelum implementasi
+- **Implementasi:** Belum dimulai pada saat itu; status terbaru ada di README repository
+- **Tech stack:** TBD pada saat itu
+- **Lisensi:** Apache-2.0 untuk fondasi repository
+
+## Definisi satu kalimat
+
+MVP MindEdge adalah sistem pemantauan proyek dan kendali agent pribadi yang hibrida serta terenkripsi ujung ke ujung, sehingga mahasiswa/pengembang dapat memantau dan mengelola agent perangkat lunak dengan aman pada beberapa perangkat Windows melalui PWA seluler.
+
+## Pengguna awal
+
+Mahasiswa/pengembang yang mengerjakan beberapa proyek di laptop/desktop Windows, kadang harus pergi mendadak, dan kini kehilangan visibilitas atas proyek serta agent coding AI ketika jauh dari laptop. Pengelolaan keuangan pribadi tetap bidang penting jangka panjang, tetapi bukan masalah pertama MVP.
+
+## Hasil utama bagi pengguna
+
+Saat jauh dari laptop, pengguna dapat cepat membuka PWA, mengenali state akurat proyek terpilih, memahami masalah penting, mengirim instruksi, dan menghentikan agent bila perlu.
+
+## Cakupan MVP
+
+### Termasuk
+
+- Satu pemilik akun pribadi; beberapa laptop/desktop Windows.
+- Akses Android, iPhone, dan iPad melalui PWA yang dapat dipasang.
+- Repository Git sebagai jenis proyek utama dan folder biasa yang ditambahkan manual.
+- Deteksi agent/folder kerja dalam cakupan disetujui serta konfirmasi/koreksi hubungan agent–proyek oleh pengguna.
+- Memulai agent baru jarak jauh di latar belakang; memantau agent aktif dan state proyek.
+- Laporan progres berbasis bukti, log, error, hasil tes/build, dan laporan milestone.
+- Instruksi kepada agent dan Emergency Stop wajib.
+- Reconnect otomatis dan upaya wake yang didukung; setelahnya pemulihan status baca saja dan persetujuan sebelum agent lanjut.
+- Batas eksekusi aman dan profil per proyek.
+- Koneksi hibrida melalui relay terkelola atau mandiri dengan data terenkripsi ujung ke ujung dan masa simpan tujuh hari.
+- Log lengkap opsional per proyek; peringatan singkat WhatsApp/Telegram opsional; adapter dasar untuk penyedia AI/agent coding yang didukung.
+
+### Tidak termasuk MVP pertama
+
+Tim multi-pengguna, remote desktop penuh, pemindaian seluruh drive, transaksi keuangan otomatis atau modul Finance, aplikasi mobile native, source code di relay, kredensial/token/rahasia di relay, eksekusi otonom tanpa batas, dan perluasan izin diam-diam.
+
+## Alur interaksi utama
+
+1. Pengguna memverifikasi email lalu login dengan email/kata sandi.
+2. Pengguna memasangkan Connector Windows dengan akun terautentikasi dan QR sekali pakai.
+3. Connector berjalan di latar belakang dengan izin minimum.
+4. Pengguna mengaktifkan folder proyek/lokasi coding secara eksplisit.
+5. MindEdge mendeteksi agent dan folder kerja dalam cakupan itu.
+6. Pengguna mengonfirmasi atau membetulkan hubungan agent–proyek.
+7. Pengguna memilih perangkat dan proyek di PWA.
+8. PWA menampilkan laporan terbaru yang didekripsi dan state koneksi langsung.
+9. Pengguna dapat mengirim instruksi, memulai agent, atau memakai Emergency Stop.
+10. Mulai awal, reconnect/lanjut, dan tindakan berisiko tinggi membutuhkan konfirmasi biometrik/PIN.
+
+## Model pelaporan
+
+Laporan bawaan singkat tetapi berbasis bukti: proyek/perangkat, state agent/koneksi, pembaruan terakhir/durasi, pekerjaan selesai/sedang berjalan, perubahan terbaru, verifikasi melalui tes/build/bukti lain, error/peringatan/hambatan, tindakan pengguna, pembaruan berikutnya, serta referensi bukti dan keyakinan bila relevan.
+
+Perilaku pelaporan yang dituju:
+
+- **Status langsung:** Di PWA.
+- **Atas permintaan:** Dibuat saat diminta.
+- **Milestone:** Dikirim setelah kemajuan bermakna yang terverifikasi.
+- **Peringatan segera:** Untuk kegagalan, hambatan, risiko tinggi, atau keputusan pengguna.
+- **Heartbeat adaptif:** Setelah insiden, kirim beberapa pembaruan stabilitas; setelah tiga heartbeat stabil berturut-turut atau pemulihan terverifikasi, masuk mode tenang dengan exponential backoff.
+- **Mode tenang:** Tidak mengirim laporan berulang saat tidak ada perubahan bermakna.
+
+WhatsApp/Telegram hanya menerima peringatan singkat yang mengarahkan ke PWA. Laporan lengkap tetap pada alur PWA terenkripsi. Perilaku ini merupakan sasaran produk, belum semuanya tersedia pada build percobaan lokal.
+
+## Kontrak adapter
+
+Setiap adapter penyedia/agent perlu menawarkan kontrak kemampuan bersama: daftar/autentikasi, menemukan/menerima state tugas, melaporkan progres/bukti, mengalirkan atau mengambil log/error, hasil tes/build bila ada, menerima instruksi, memulai tugas, jeda/lanjut/berhenti aman bila didukung, fallback berhenti paksa, dan menyatakan kemampuan yang tidak didukung. Kedalaman implementasi boleh berbeda, tetapi dukungan tidak boleh diklaim tanpa verifikasi. Emergency Stop harus berakhir sebagai berhenti aman terverifikasi atau fallback proses Windows yang berlabel jelas.
+
+## Keselamatan eksekusi
+
+Tugas latar belakang memakai batas aman bawaan dan profil per proyek: durasi maksimum, CPU/RAM, data jaringan, suhu, serta baterai. Saat batas tercapai, perilaku bawaan adalah jeda aman, laporan berbasis bukti, lalu menunggu persetujuan. Bahaya perangkat keras segera seperti suhu kritis boleh memicu berhenti pelindung. Mulai/lanjut jarak jauh memerlukan perangkat tersedia, terautentikasi, dan terhubung; reconnect tidak boleh otomatis melanjutkan agent.
+
+## Privasi dan aliran data
+
+`Bukti agent/proyek → Connector Windows membuat laporan lokal → enkripsi → relay terkelola/mandiri menyimpan/meneruskan ciphertext → dekripsi pada klien tepercaya → PWA menampilkan laporan`.
+
+Relay menyimpan status, log, dan laporan terenkripsi maksimal tujuh hari. Ringkasan adalah bawaan, log lengkap memerlukan aktivasi per proyek, dan source code/kredensial/token/rahasia dikecualikan atau disaring.
+
+## Identitas dan pemulihan
+
+Login memakai email terverifikasi/kata sandi; pairing memakai akun terautentikasi dan QR sekali pakai; mulai/lanjut/tindakan berisiko tinggi memerlukan biometrik/PIN; pemulihan akun memakai email terbatas waktu dan mencabut seluruh sesi/perangkat; perangkat dipasangkan ulang; pengguna memegang kunci pemulihan enkripsi. Jika semua perangkat tepercaya dan kunci pemulihan hilang, data historis terenkripsi tidak dapat dipulihkan. Kunci pemulihan itu belum diimplementasikan dalam MVP percobaan.
+
+## Target validasi yang direkomendasikan
+
+Ini usulan, bukan hasil terukur:
+
+- Status proyek yang bermakna terlihat dalam 30 detik setelah PWA dibuka.
+- Klaim selesai terkait bukti atau diberi label sebagai laporan agent, bukan fakta terverifikasi.
+- Emergency Stop menampilkan penerimaan dan state proses akhir.
+- Reconnect tidak melanjutkan agent tanpa persetujuan.
+- Deteksi otomatis tidak membuka folder/proyek tanpa izin.
+- Operator relay tidak membaca laporan terenkripsi.
+- Tiga heartbeat stabil setelah insiden cukup untuk mode tenang bila tidak ada informasi baru.
+
+## Keputusan produk lanjutan yang direkomendasikan
+
+Lisensi Apache-2.0 untuk adopsi luas dan ketentuan paten, dengan tinjauan hukum sebelum publikasi; control plane monolit modular plus connector berizin terpisah; relay terkelola bawaan yang transparan; paket relay mandiri yang kompatibel; hash kata sandi aman, rate limit, pencabutan sesi, email terverifikasi, dan evaluasi WebAuthn/passkey tanpa menganggap semua PWA mendukung biometrik; pisahkan audit dari log proyek dengan aturan akses dan masa simpan masing-masing.
+
+## Kriteria keluar sebelum implementasi saat brief dibuat
+
+1. Pendiri meninjau brief dan dokumen fondasi terdampak.
+2. Set adapter/penyedia pertama ditulis jelas.
+3. Skema laporan dan aturan bukti diterima.
+4. Model ancaman dan desain pemulihan kunci ditinjau.
+5. Batas relay terkelola/mandiri didokumentasikan.
+6. Lisensi dan tata kelola kontribusi disetujui.
+7. Rencana validasi teknis disetujui tanpa memasang dependensi produksi.
+

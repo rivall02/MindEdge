@@ -143,3 +143,115 @@ The PWA may start a new agent in the background on an available, connected Windo
 
 Background execution uses safe default resource limits and supports per-project profiles. Limits include maximum duration, CPU/RAM use, network data, temperature, and battery level. Users may adjust profiles for individual projects.
 
+---
+
+# Spesifikasi Produk — Bahasa Indonesia
+
+## Tujuan produk
+
+MindEdge menyediakan lapisan kecerdasan dan koordinasi di bawah kendali pengguna untuk pekerjaan, perangkat, pengetahuan, produktivitas, kehidupan pribadi, keuangan, serta otomatisasi. Dokumen ini menjelaskan model produk jangka panjang, bukan spesifikasi MVP yang seluruhnya disetujui.
+
+## Aktor utama
+
+Aktor utama adalah pengguna individu yang memiliki atau diberi izin mengakses data dan sistem terhubung. Model multi-pengguna, rumah tangga, tim, organisasi, dan akses yang didelegasikan masih **TBD**.
+
+## Bidang produk
+
+1. **Workspace:** Proyek, berkas, terminal, alur pengembangan, perangkat, pemantauan, preview, deployment, dan akses jarak jauh.
+2. **Personal:** Tujuan, kebiasaan, rutinitas, jurnal, pengembangan, dan panduan kontekstual.
+3. **Knowledge:** Catatan, dokumen, retrieval, pembelajaran, hubungan pengetahuan, dan jawaban berbasis sumber.
+4. **Productivity:** Tugas, kalender, jadwal, pengingat, prioritas, penjadwalan ulang, dan analisis.
+5. **Finance:** Pendapatan, pengeluaran, anggaran, aset, tujuan, dan analisis.
+6. **Automation:** Agent, alur kerja, jadwal, peristiwa, integrasi, dan plugin.
+
+## Kemampuan kecerdasan bersama
+
+Penyusunan konteks dari sumber berizin; memori transparan yang dapat dikoreksi; akses model netral penyedia; perencanaan/orkestrasi alat; pemeriksaan kebijakan/izin; evaluasi hasil/umpan balik; dan jejak audit tindakan sensitif.
+
+## Mode operasi
+
+### Reaktif
+
+Sistem bertindak hanya setelah instruksi langsung pengguna. Ini bawaan paling aman bagi kemampuan baru dan bidang sensitif.
+
+### Proaktif
+
+Sistem memberi rekomendasi, peringatan, atau pengingat memakai konteks berizin. Saran tidak menjadi tindakan kecuali kebijakan atau persetujuan pengguna mengizinkannya.
+
+### Otonom
+
+Sistem melakukan tindakan berbatas dengan izin, kebijakan, limit, dan aturan persetujuan eksplisit. Operasi otonom harus dapat dipantau, dijeda, diaudit, dan dipulihkan.
+
+## Persyaratan fungsional
+
+- Pengguna dapat menghubungkan/memutus layanan dan perangkat yang didukung.
+- Pengguna dapat memeriksa dan mengelola izin per integrasi/kemampuan.
+- Pengguna dapat memeriksa, mengoreksi, mengekspor, dan menghapus memori bila sesuai.
+- Pengguna dapat membedakan rekomendasi dari tindakan yang dijalankan.
+- Tindakan sensitif memerlukan persetujuan/autentikasi sesuai.
+- Sistem mencatat asal tindakan dan hasil yang bermakna.
+- Modul inti berinteraksi melalui kontrak jelas, bukan ketergantungan tersembunyi.
+- Kegagalan penyedia tidak merusak data atau diam-diam mengubah perilaku.
+
+## Persyaratan nonfungsional
+
+Keamanan/privasi sejak desain; lintas platform bila memungkinkan; interaksi aksesibel dan mudah dipahami; arsitektur modular terpelihara; perilaku dapat diamati dan error dapat ditindaklanjuti; sinkronisasi/pemulihan tangguh; siap internasionalisasi; target kinerja dan platform dukungan masih **TBD** saat dokumen dibuat.
+
+## Di luar cakupan sampai disetujui
+
+Kendali komputer otonom tanpa batas, transaksi keuangan otomatis, pengumpulan data diam-diam atau pelatihan dengan data privat, perubahan kode produksi sendiri tanpa tinjauan/pemulihan, serta otoritas medis/hukum/keuangan di luar informasi yang dibatasi dengan jelas.
+
+## Status MVP
+
+Arah berikut disetujui untuk validasi arsitektur/teknis. Dokumen awal ini tidak otomatis memberi izin implementasi produksi sebelum gerbang `ARCHITECTURE_VALIDATION_PLAN.md` terpenuhi. Implementasi lokal yang disetujui kemudian ada di repository; lihat panduan percobaan dan issue untuk status terkini.
+
+### Pengguna dan masalah awal
+
+- **Pengguna:** Mahasiswa/pengembang dengan beberapa proyek Windows yang bisa harus meninggalkan laptop mendadak.
+- **Masalah utama:** Hilangnya visibilitas dan kendali atas proyek serta agent coding AI pada Windows jarak jauh.
+- **Masalah kedua:** Keuangan pribadi penting bagi visi panjang, tetapi bukan masalah pertama MVP.
+
+### Pengalaman MVP
+
+Pengguna membuka PWA seluler, memilih perangkat Windows dan proyek terdaftar, lalu dapat melihat status/progres, membaca laporan/log/error/hasil tes yang singkat namun bermakna, mengirim instruksi baru, dan memicu Emergency Stop. Instruksi biasa harus cepat tanpa formulir konfirmasi panjang; biometrik/PIN disediakan untuk mulai awal, reconnect/lanjut, dan tindakan berisiko tinggi sesuai kebijakan. Laporan menggabungkan status langsung, permintaan, milestone, serta pembaruan berkala adaptif tanpa spam. Masalah penting memicu peringatan segera. WhatsApp/Telegram adalah kanal opsional yang diaktifkan pengguna, sedangkan PWA tetap utama. Kanal eksternal hanya membawa peringatan singkat; rincian sensitif tetap terenkripsi di PWA.
+
+### Perangkat dan koneksi yang didukung
+
+- Satu akun dapat mendaftarkan beberapa laptop/desktop Windows.
+- Android, iPhone, dan iPad adalah klien kontrol melalui PWA; aplikasi native ditunda.
+- Eksekusi tetap di Windows; relay menyediakan komunikasi jarak jauh hibrida.
+- Relay dapat menyimpan status/log/laporan maksimal tujuh hari.
+- Ringkasan bawaan; log lengkap diaktifkan per proyek.
+- Source code, kredensial, token, dan rahasia disaring atau tidak masuk relay.
+
+### Reconnect dan persetujuan
+
+MindEdge boleh mencoba reconnect dan wake yang didukung. Setelahnya, ia boleh membaca/melaporkan status tetapi tidak melanjutkan agent tanpa persetujuan eksplisit. Mulai awal, reconnect/lanjut, dan tindakan berisiko tinggi membutuhkan biometrik/PIN. Bukti WebAuthn saat ini belum diverifikasi secara kriptografis; lihat SEC-05.
+
+### Batas keputusan MVP
+
+Gerbang implementasi tersisa meliputi kasus tes penerimaan akhir, target kinerja terukur, set adapter awal yang terverifikasi, rincian deployment relay, dan pilihan teknis. Ini pekerjaan validasi, bukan maksud produk yang belum jelas.
+
+### Definisi keberhasilan MVP
+
+Saat jauh dari laptop, pengguna dapat cepat membuka PWA, mengenali state akurat proyek terpilih, memahami masalah penting, mengirim instruksi, dan menghentikan agent bila perlu.
+
+### Model kepemilikan
+
+MVP untuk satu pemilik akun pribadi yang menghubungkan perangkat/proyek sendiri. Workspace tim, multi-pengguna, izin delegasi, proyek bersama, dan kolaborasi ditunda.
+
+### Pemulihan akun
+
+Pemulihan lewat email terbatas waktu mencabut semua sesi/perangkat; pairing ulang diperlukan. Email terverifikasi wajib sebelum pairing perangkat, menghubungkan proyek, atau mengendalikan jarak jauh.
+
+### Penemuan proyek dan agent
+
+- Repository Git didahulukan; folder Windows biasa dapat ditambah manual.
+- Proses agent dan folder kerja boleh dideteksi otomatis dalam cakupan berizin.
+- Pengguna dapat mengonfirmasi atau membetulkan hubungan agent–proyek.
+- Deteksi otomatis tidak berarti izin membuka seluruh komputer.
+- Pemindaian dibatasi ke folder proyek terdaftar dan lokasi coding yang diaktifkan seperti folder tertentu di Documents/Desktop; tidak boleh memindai seluruh drive.
+- Connector dimaksudkan mulai otomatis saat Windows aktif dan dapat dinonaktifkan pengguna.
+
+PWA boleh memulai agent baru di latar belakang hanya pada Windows yang tersedia/terhubung; agent terakhir bisa menjadi pilihan awal tetapi dapat diganti. Mulai jarak jauh memerlukan persetujuan biometrik/PIN. Eksekusi latar belakang memakai batas sumber daya bawaan dan profil per proyek untuk durasi maksimum, CPU/RAM, data jaringan, suhu, dan baterai; pengguna dapat menyesuaikannya.
+
