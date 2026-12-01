@@ -7,4 +7,17 @@ Endpoint-only envelope encryption shared by trusted MindEdge clients.
 - Routing metadata is authenticated as additional data.
 - Relay receives ciphertext and routing metadata, never keys or plaintext.
 
-This package does not yet implement pairing key agreement, recovery-key wrapping, or persistent key storage.
+This package implements P-256 ECDH pairing key agreement and HKDF-SHA-256 derivation. Recovery-key wrapping and persistent key storage are not implemented.
+
+---
+
+# @mindedge/crypto — Bahasa Indonesia
+
+Enkripsi envelope pada endpoint tepercaya MindEdge.
+
+- AES-256-GCM melalui Web Crypto API pada platform.
+- Nonce 96-bit baru untuk setiap pesan.
+- Metadata perutean diautentikasi sebagai data tambahan.
+- Relay menerima ciphertext dan metadata perutean, tanpa kunci atau plaintext.
+
+Paket ini mengimplementasikan pertukaran kunci pairing ECDH P-256 dan penurunan kunci HKDF-SHA-256. Pembungkusan kunci pemulihan dan penyimpanan kunci permanen belum diimplementasikan.

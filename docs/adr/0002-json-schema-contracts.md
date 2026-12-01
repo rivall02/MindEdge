@@ -19,3 +19,27 @@ TypeScript interfaces improve editor and compiler feedback but do not replace ru
 - Unknown fields are rejected in protocol `1.0` to avoid silent interpretation drift.
 - Schema changes require fixture updates and compatibility review.
 - Node and .NET 10 compatibility gates validate the same fixture corpus; Milestone 1 can close for protocol `1.0`.
+
+---
+
+# ADR 0002: JSON Schema sebagai kontrak protokol utama — Bahasa Indonesia
+
+- **Status:** Diterima untuk validasi teknis
+- **Tanggal:** 2026-11-30
+
+## Konteks
+
+MindEdge harus mempertukarkan bentuk identitas, peristiwa, bukti, instruksi, persetujuan, laporan, dan envelope terenkripsi yang sama antara klien/layanan TypeScript dan Connector Windows C#. Target yang ambigu serta payload relay plaintext adalah kegagalan keamanan.
+
+## Keputusan
+
+Gunakan JSON Schema Draft 2020-12 berversi sebagai sumber kebenaran yang netral terhadap bahasa. Pesan protokol `1.0` membawa `contract_kind` dan `protocol_version` secara eksplisit. Fixture dipisah menjadi nilai yang wajib diterima setiap implementasi dan nilai tidak aman yang wajib ditolak.
+
+Antarmuka TypeScript membantu editor dan compiler, tetapi tidak menggantikan validasi skema saat runtime. Connector C# harus memakai skema dan kumpulan fixture yang sama.
+
+## Konsekuensi
+
+- PWA, relay, connector, dan adapter berbagi satu kontrak di jaringan.
+- Field yang tidak dikenal ditolak dalam protokol `1.0` untuk menghindari perbedaan interpretasi diam-diam.
+- Perubahan skema memerlukan pembaruan fixture dan tinjauan kompatibilitas.
+- Gerbang kompatibilitas Node dan .NET 10 memvalidasi fixture yang sama; Milestone 1 dapat ditutup untuk protokol `1.0`.

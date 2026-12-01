@@ -33,3 +33,40 @@ Use a hybrid architecture:
 
 Follow `.intro/docs/VALIDATION_TEST_PLAN.md` before production implementation.
 
+---
+
+# ADR 0001 — Eksekusi lokal hibrida dan relay terenkripsi — Bahasa Indonesia
+
+- **Tanggal:** 2026-11-30
+- **Status:** Diterima untuk validasi
+
+## Konteks
+
+MindEdge harus memungkinkan pengguna pribadi memantau dan mengendalikan agent pada perangkat Windows melalui PWA seluler tanpa mengunggah eksekusi proyek atau laporan plaintext ke layanan pusat.
+
+## Keputusan
+
+Gunakan arsitektur hibrida:
+
+- Proyek dan agent berjalan secara lokal di Windows.
+- Connector Windows dengan hak akses minimum mengamati dan mengendalikan cakupan yang telah disetujui.
+- Relay terkelola atau dihosting sendiri meneruskan dan menyimpan sementara pesan terenkripsi ujung ke ujung.
+- PWA mendekripsi laporan dan mengirim instruksi terautentikasi.
+
+## Alternatif yang dipertimbangkan
+
+- Sepenuhnya lokal: kurang memadai untuk akses yang andal dari luar jaringan.
+- Eksekusi sepenuhnya di hosting: bertentangan dengan masalah awal pada perangkat lokal dan tujuan kendali data.
+- Relay terkelola dengan plaintext: lebih sederhana diproses, tetapi melanggar batas privasi yang disetujui.
+
+## Konsekuensi
+
+- Siklus hidup kunci, pairing perangkat, pencabutan, dan pemulihan menjadi perhatian inti arsitektur.
+- Pencarian plaintext dan pembuatan laporan di sisi relay tidak tersedia.
+- Keamanan Connector Windows sangat penting.
+- Relay terkelola dan yang dihosting sendiri harus setara secara protokol.
+
+## Validasi
+
+Ikuti `.intro/docs/VALIDATION_TEST_PLAN.md` sebelum implementasi produksi.
+
