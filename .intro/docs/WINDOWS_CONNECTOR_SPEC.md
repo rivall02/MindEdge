@@ -143,3 +143,118 @@ Store only what is required for device identity, project policy, adapter configu
 - Connector can be disabled locally.
 - Revoked devices cannot exchange new messages.
 
+---
+
+# Spesifikasi Connector Windows — Bahasa Indonesia
+
+## Tujuan
+
+Connector Windows adalah batas eksekusi lokal tepercaya MindEdge. Ia mengamati proyek dan proses agent yang disetujui, membuat laporan berbasis bukti secara lokal, menegakkan kebijakan dan pengamanan sumber daya, serta bertukar pesan terenkripsi ujung ke ujung melalui relay.
+
+## Tanggung jawab
+
+- Daftarkan dan kenali perangkat Windows.
+- Pasangkan ke satu akun pribadi terverifikasi melalui QR sekali pakai.
+- Mulai otomatis di latar belakang namun dapat dinonaktifkan pengguna.
+- Simpan daftar izin eksplisit proyek, folder, agent, dan kemampuan.
+- Temukan proses agent yang didukung dan calon working directory dalam cakupan disetujui.
+- Kumpulkan bukti proses, Git, perubahan berkas, perintah, tes, build, dan sumber daya.
+- Normalkan event adapter menurut `ADAPTER_CONTRACT.md`.
+- Buat laporan singkat secara lokal dan saring rahasia sebelum enkripsi/pengiriman.
+- Terima instruksi terautentikasi dengan cakupan jelas.
+- Mulai, jeda, lanjut, berhenti aman, atau berhenti paksa agent menurut kemampuan/kebijakan.
+- Tegakkan batas durasi, CPU, RAM, jaringan, suhu, dan baterai.
+- Simpan audit lokal dan sinkronkan data laporan terenkripsi.
+
+## Bukan tanggung jawab
+
+Memindai seluruh drive secara bawaan; mengunggah source code ke relay; menyimpan kata sandi/kredensial penyedia dalam log umum; memberi diri sendiri izin baru; melanjutkan pekerjaan otomatis setelah reconnect, wake, pemulihan, atau jeda keselamatan; menganggap output model sebagai otorisasi.
+
+## Modul internal yang diusulkan
+
+| Modul | Tanggung jawab |
+|---|---|
+| Device Identity | Materi kunci, pendaftaran, pairing, dan pencabutan perangkat |
+| Policy Engine | Keputusan izin, persetujuan, risiko, dan sumber daya |
+| Project Registry | Repository/folder disetujui dan profil per proyek |
+| Agent Registry | Adapter terpasang/terdeteksi dan peta kemampuan |
+| Process Observer | Penemuan proses berizin dan pengamatan siklus hidup |
+| Evidence Collector | Bukti Git, berkas, perintah, tes, build, log, sumber daya |
+| Report Generator | Ringkasan lokal berbasis bukti |
+| Command Dispatcher | Instruksi tervalidasi dan kendali siklus hidup |
+| Safety Controller | Jeda aman, Emergency Stop, fallback paksa |
+| Secure Transport | Enkripsi, koneksi relay, percobaan ulang, dan cursor |
+| Local Audit Store | Event keamanan lokal dan riwayat diagnostik |
+
+Ini modul logis, tidak wajib menjadi proses terpisah.
+
+## Model izin
+
+Connector memakai hak minimum. Izin dibatasi kemampuan dan cakupan: perangkat (status, konfigurasi wake, metrik), proyek (metadata, perubahan, eksekusi tugas disetujui), agent (amati, instruksikan, mulai, jeda, lanjut, berhenti), folder (root proyek dan lokasi coding diaktifkan), serta waktu (sesi aktif, izin proyek permanen, atau tindakan sekali pakai). Hak administrator harus luar biasa, eksplisit, terbatas waktu, dan dapat diaudit; pemantauan normal tidak membutuhkannya.
+
+## Pendaftaran proyek
+
+1. Pengguna menambahkan repository Git atau folder secara eksplisit.
+2. Connector menyelesaikan path kanonis.
+3. Connector memeriksa target tetap dalam root disetujui.
+4. Pengguna memilih kemampuan yang diizinkan.
+5. Connector mencatat identitas proyek dan kebijakan lokal.
+6. Agent terdeteksi otomatis ditawarkan untuk dikonfirmasi.
+
+Symlink, junction, path jaringan, media lepas, dan repository bersarang memerlukan penanganan eksplisit dan tidak boleh keluar cakupan secara diam-diam.
+
+## Penemuan agent
+
+Penemuan boleh memakai metadata proses berizin, command line, working directory, pendaftaran adapter, artifak sesi lokal, atau hook resmi. Hasil deteksi adalah calon hubungan, bukan kepercayaan langsung. Hubungan ambigu berlabel `unverified` dan tidak dapat menerima instruksi jarak jauh sebelum dikonfirmasi.
+
+## Pengumpulan bukti
+
+Hanya dalam cakupan disetujui: state/exit code proses; branch, status, commit, metadata diff Git; metadata perubahan berkas (isi hanya bila perlu dan diizinkan lokal); awal/akhir/exit code/durasi/output disaring perintah; hasil tes/build dan referensi artifak; event yang dilaporkan agent; sinyal CPU, RAM, jaringan, baterai, dan suhu yang tersedia. Connector membedakan bukti diamati, terverifikasi, dilaporkan, disimpulkan, dan bertentangan.
+
+## Alur instruksi
+
+1. Terima permintaan terenkripsi.
+2. Verifikasi pengirim, perangkat, proyek, tugas, kedaluwarsa, nonce/kunci idempotensi, serta konteks tanda tangan/autentikasi.
+3. Dekripsi secara lokal.
+4. Evaluasi izin, persetujuan, risiko, dan kebijakan sumber daya.
+5. Tolak target ambigu atau kedaluwarsa.
+6. Kirim melalui adapter terpilih.
+7. Amati penerimaan dan state hasil.
+8. Catat event audit.
+9. Buat dan enkripsi laporan terbaru.
+
+## Kendali siklus hidup
+
+- **Mulai:** Perangkat terhubung, proyek/agent disetujui, instruksi berbatas, dan persetujuan biometrik/PIN.
+- **Jeda:** Utamakan titik aman yang didukung adapter; bila tidak ada, nyatakan tidak didukung.
+- **Lanjut:** Butuh persetujuan setelah reconnect, wake, pemulihan, atau jeda keselamatan.
+- **Berhenti aman:** Minta terminasi normal yang didukung dan verifikasi state akhir.
+- **Emergency Stop:** Coba berhenti aman dahulu kecuali bahaya perangkat keras/keamanan mendesak memerlukan paksa.
+- **Berhenti paksa:** Hentikan pohon proses Windows berbatas, beri label degradasi, dan periksa state hasil.
+
+Permintaan berhenti belum sukses sampai state proses/tugas teramati.
+
+## Pengamanan sumber daya
+
+Setiap proyek memiliki profil aman bawaan dan profil Light, Normal, atau Intensive opsional. Batas mencakup durasi, CPU/RAM, data jaringan, baterai, dan suhu bila telemetri dapat dipercaya. Respons bawaan adalah jeda normal, laporan, dan menunggu persetujuan. Bahaya perangkat keras kritis boleh memicu berhenti pelindung. Telemetri tidak didukung ditampilkan tidak tersedia, bukan diasumsikan aman.
+
+## Perilaku latar belakang dan pembaruan
+
+Connector dimaksudkan mulai bersama Windows melalui mekanisme hak minimum; pengguna dapat menjeda, menonaktifkan, memperbaiki, atau mencopot secara lokal; pembaruan perlu verifikasi integritas/rollback; kegagalan pembaruan tidak boleh meninggalkan agent tanpa kendali; versi connector/adapter terlihat di PWA. Sebagian adalah persyaratan yang belum diimplementasikan pada CLI saat ini.
+
+## Penyimpanan lokal
+
+Simpan hanya yang diperlukan bagi identitas perangkat, kebijakan proyek, konfigurasi adapter, antrean terenkripsi, audit lokal, dan pemulihan jangka pendek. Kredensial penyedia memakai batas penyimpanan terlindungi OS. Log memiliki masa simpan dan penyaringan jelas.
+
+## Kriteria penerimaan
+
+- Proyek uji disetujui dapat diamati dan folder tak disetujui tidak dapat diakses.
+- Proses ambigu tidak otomatis dikendalikan.
+- Laporan menunjukkan asal bukti.
+- Rahasia disaring sebelum transmisi.
+- Instruksi duplikat tidak berjalan dua kali.
+- Reconnect memulihkan status tanpa melanjutkan pekerjaan otomatis.
+- Emergency Stop menghasilkan state akhir teramati.
+- Connector dapat dinonaktifkan lokal.
+- Perangkat dicabut tidak dapat bertukar pesan baru.
+
