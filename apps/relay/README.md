@@ -1,17 +1,17 @@
 # MindEdge Relay
 
-Minimal protocol core for opaque end-to-end encrypted message routing.
+The relay routes opaque encrypted envelopes between authenticated endpoints. It validates protocol `1.0`, rejects plaintext and replayed message IDs, limits request bodies to 256 KiB, and applies message retention. It cannot decrypt project content.
 
-Current guarantees:
+The local default uses atomic JSON files. Set `DATABASE_URL` for PostgreSQL migrations and durable accounts, ciphertext, audit events, and rate-limit windows. This path has automated tests but no production deployment or backup/restore validation. Pairing challenges still live in process memory. The relay also supports generic notification and wake webhooks; neither is a confirmed device wake or a finished WhatsApp/Telegram adapter.
 
-- accepts canonical protocol `1.0` encrypted envelopes only;
-- rejects plaintext/unknown fields;
-- routes by recipient endpoint without inspecting ciphertext;
-- rejects replayed message identifiers;
-- enforces seven-day report/event retention and shorter command retention;
-- purges expired ciphertext and scopes deletion to the recipient.
-- endpoint bearer tokens are stored as SHA-256 hashes and compared in constant time;
-- authenticated HTTP endpoints bind sender identity and recipient inbox access;
-- request bodies are capped at 256 KiB and responses disable caching.
+For a reproducible local run with the PWA and Windows connector, follow [Try the MindEdge MVP locally](../../docs/TRY_MVP.md). The required CORS setting is `MINDEDGE_ALLOWED_ORIGIN=http://localhost:5173` for that guide. Keep development token outbox files private. TLS termination is required for access beyond the local machine.
 
-The relay also includes account authentication, pairing-driven endpoint registration, atomic prototype persistence, a rate-limit baseline, and generic notification/wake webhooks. PostgreSQL storage, WebSocket transport, durable abuse/audit controls, concrete delivery providers, and production deployment hardening remain open. HTTPS termination is expected at the deployment proxy.
+---
+
+# Relay MindEdge — Bahasa Indonesia
+
+Relay meneruskan envelope terenkripsi yang tidak dapat dibaca antar endpoint terautentikasi. Relay memvalidasi protokol `1.0`, menolak plaintext dan ID pesan yang dipakai ulang, membatasi isi permintaan hingga 256 KiB, serta menerapkan masa simpan pesan. Relay tidak dapat mendekripsi isi proyek.
+
+Secara bawaan, percobaan lokal memakai berkas JSON atomik. Atur `DATABASE_URL` untuk menggunakan migrasi PostgreSQL serta penyimpanan persisten bagi akun, ciphertext, peristiwa audit, dan jendela pembatasan permintaan. Jalur ini memiliki tes otomatis, tetapi deployment produksi serta pencadangan/pemulihan belum divalidasi. Tantangan pairing masih tersimpan di memori proses. Relay juga mendukung webhook notifikasi dan wake generik; keduanya bukan bukti perangkat berhasil menyala atau adapter WhatsApp/Telegram yang selesai.
+
+Untuk menjalankan PWA dan connector Windows secara lokal, ikuti [Coba MVP MindEdge secara lokal](../../docs/TRY_MVP.md). Panduan itu memerlukan `MINDEDGE_ALLOWED_ORIGIN=http://localhost:5173`. Jaga kerahasiaan berkas kotak keluar token pengembangan. Akses dari luar komputer lokal memerlukan terminasi TLS.

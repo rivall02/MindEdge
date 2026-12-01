@@ -2,41 +2,48 @@
 
 > **Your mind. Your world. Connected.**
 
-MindEdge is an open-source, self-evolving personal intelligence platform designed to connect users with projects, devices, knowledge, productivity, finances, and personal life while preserving user control.
+MindEdge is an open-source personal intelligence platform built around user control. Its first MVP connects a Windows project and agent to a browser PWA through an end-to-end encrypted relay.
 
-## Project status
+## Current status
 
-MindEdge is currently in architecture and technical validation. A visual PWA prototype and the first versioned shared-contract package now exist; the Windows connector and relay remain unimplemented.
+The local vertical slice works: account verification, device pairing, encrypted project reports, bounded instructions, idempotency, and an emergency stop against the supplied test agent. A visual PWA, Node.js relay, versioned contracts, and .NET 10 Windows connector are in this repository. This is a development MVP, not a production service. Official coding-agent adapters, remote mobile deployment, installer, WebSocket, and independent security review remain open.
 
-The approved first MVP focuses on securely monitoring and controlling AI coding agents running on Windows devices through a mobile-first PWA and an end-to-end encrypted hybrid relay.
+**Start here:** [Try the MindEdge MVP locally](docs/TRY_MVP.md).
 
 ## Documentation
 
-The complete product foundation and technical specifications are maintained in [`.intro/README.md`](.intro/README.md).
-
-Start with:
-
-- [MVP Brief](.intro/docs/MVP_BRIEF.md)
+- [Product foundation](.intro/README.md)
+- [MVP brief](.intro/docs/MVP_BRIEF.md)
 - [Architecture](.intro/docs/ARCHITECTURE.md)
-- [Threat Model](.intro/docs/THREAT_MODEL.md)
-- [Tech Stack Recommendation](.intro/docs/TECH_STACK_RECOMMENDATION.md)
-- [Validation Test Plan](.intro/docs/VALIDATION_TEST_PLAN.md)
-- [Implementation Plan](.intro/docs/IMPLEMENTATION_PLAN.md)
-- [Decision Log](.intro/docs/DECISION_LOG.md)
+- [Threat model](.intro/docs/THREAT_MODEL.md)
+- [Implementation plan](.intro/docs/IMPLEMENTATION_PLAN.md)
+- [Open issues](docs/OPEN_ISSUES.md)
+- [Relay](apps/relay/README.md) and [Windows connector](apps/windows-connector/README.md)
 
-## Current boundaries
+Contribution guidance is in [CONTRIBUTING.md](CONTRIBUTING.md); report vulnerabilities through [SECURITY.md](SECURITY.md). Licensed under Apache 2.0; see [LICENSE](LICENSE).
 
-- The PWA is a design prototype backed by fixture data, not a live control client.
-- Shared protocol contracts are validation artifacts and may evolve before the MVP compatibility window is locked.
-- No deployment or hosted service.
-- Technical choices remain gated by validation evidence.
-- Security, privacy, and user control are mandatory design requirements.
+---
 
-## Contributing
+# MindEdge — Bahasa Indonesia
 
-Contribution workflows are described in [`CONTRIBUTING.md`](CONTRIBUTING.md). Security issues must follow [`SECURITY.md`](SECURITY.md).
+> **Pikiran Anda. Dunia Anda. Terhubung.**
 
-## License
+MindEdge adalah platform kecerdasan pribadi sumber terbuka yang menempatkan kendali pada pengguna. MVP pertamanya menghubungkan proyek dan agent pada Windows ke PWA di browser melalui relay dengan enkripsi ujung ke ujung.
 
-Licensed under the Apache License 2.0. See [`LICENSE`](LICENSE).
+## Status saat ini
 
+Alur lokal sudah berjalan: verifikasi akun, pairing perangkat, laporan proyek terenkripsi, instruksi dengan batasan, idempotensi, dan penghentian darurat pada agent uji yang disediakan. Repository ini berisi PWA visual, relay Node.js, kontrak berversi, dan connector Windows .NET 10. Ini masih MVP pengembangan, belum layanan produksi. Adapter resmi untuk agent coding, akses seluler jarak jauh, installer, WebSocket, dan audit keamanan independen masih terbuka.
+
+**Mulai di sini:** [Coba MVP MindEdge secara lokal](docs/TRY_MVP.md).
+
+## Dokumentasi
+
+- [Fondasi produk](.intro/README.md)
+- [Ringkasan MVP](.intro/docs/MVP_BRIEF.md)
+- [Arsitektur](.intro/docs/ARCHITECTURE.md)
+- [Model ancaman](.intro/docs/THREAT_MODEL.md)
+- [Rencana implementasi](.intro/docs/IMPLEMENTATION_PLAN.md)
+- [Issue terbuka](docs/OPEN_ISSUES.md)
+- [Relay](apps/relay/README.md) dan [Connector Windows](apps/windows-connector/README.md)
+
+Panduan kontribusi ada di [CONTRIBUTING.md](CONTRIBUTING.md); laporkan celah keamanan melalui [SECURITY.md](SECURITY.md). Lisensi Apache 2.0 tersedia di [LICENSE](LICENSE).

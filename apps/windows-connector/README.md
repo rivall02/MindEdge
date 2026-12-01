@@ -1,6 +1,6 @@
 # MindEdge Windows Connector
 
-Early read-only connector validation for .NET 10 on Windows.
+Development connector for .NET 10 on Windows. The local encrypted account, pairing, report, and test-agent path is verified by `npm run test:e2e`. Follow [Try the MindEdge MVP locally](../../docs/TRY_MVP.md) to run it yourself.
 
 The current implementation covers the V-01 permission-boundary baseline and local state foundation:
 
@@ -20,7 +20,7 @@ The current implementation covers the V-01 permission-boundary baseline and loca
 - protocol `1.0` local report generation validated against the canonical schema.
 - bounded local secret redaction for common tokens, credentials, bearer headers, private keys, and connection strings.
 
-It does not yet run as a Windows service, protect cryptographic identity keys, inspect process evidence, connect to a relay, or execute remote instructions.
+It is currently a CLI, not an installed Windows service. Pairing keys and endpoint trust use Windows DPAPI. It can send encrypted reports, poll for encrypted instructions, enforce the approved project and executable scope, and run the supplied test agent. Real Codex/Claude/Gemini adapters and production packaging are not validated.
 
 Commands:
 
@@ -30,7 +30,43 @@ Commands:
 - `observe-git <id>`
 - `report <id>`
 - `validate-project <absolute-path>`
+- `pair-start <relay-url>` and `pair-confirm`
+- `send-report <project-id>`
+- `configure-adapter <project-id> <adapter-id> <exe-path> [prefix-args...]`
+- `poll-once` and `run`
 
 Set `MINDEDGE_STATE_DIR` to override the default `%LocalAppData%\MindEdge\Connector` state directory.
 
 Run `npm run test:connector` from the repository root.
+
+---
+
+# Connector Windows MindEdge — Bahasa Indonesia
+
+Connector pengembangan ini menggunakan .NET 10 pada Windows. Alur lokal untuk akun terenkripsi, pairing, laporan, dan agent uji telah diverifikasi dengan `npm run test:e2e`. Ikuti [Coba MVP MindEdge secara lokal](../../docs/TRY_MVP.md) untuk menjalankannya sendiri.
+
+Kemampuan yang tersedia:
+
+- Daftar izin proyek di memori, path absolut kanonis, serta penolakan drive root, path jaringan, dan traversal keluar proyek.
+- Pemeriksaan reparse point, kemampuan yang tidak disetujui, dan proyek yang tidak dikenal sebelum observasi.
+- Identitas perangkat non-rahasia yang disimpan, registry proyek berversi melalui penulisan JSON atomik, dan penolakan state lokal yang rusak.
+- Snapshot Git dengan branch, commit, serta jumlah perubahan staged/unstaged; pemanggilan Git tanpa shell dengan batas waktu dan output.
+- Observasi metadata berkas yang dibatasi, observasi proses setelah PID dikaitkan secara eksplisit, dan laporan protokol `1.0` yang divalidasi terhadap skema.
+- Penyaringan rahasia lokal untuk token, kredensial, bearer header, private key, dan connection string yang umum.
+
+Saat ini connector berupa CLI, belum layanan Windows terpasang. Kunci pairing dan kepercayaan endpoint dilindungi Windows DPAPI. Connector dapat mengirim laporan terenkripsi, memeriksa instruksi terenkripsi, membatasi akses sesuai proyek dan executable yang disetujui, serta menjalankan agent uji. Adapter Codex/Claude/Gemini asli dan paket produksi belum divalidasi.
+
+Perintah:
+
+- `identity`
+- `register-project <id> <absolute-path>`
+- `list-projects`
+- `observe-git <id>`
+- `report <id>`
+- `validate-project <absolute-path>`
+- `pair-start <relay-url>` dan `pair-confirm`
+- `send-report <project-id>`
+- `configure-adapter <project-id> <adapter-id> <exe-path> [prefix-args...]`
+- `poll-once` dan `run`
+
+Atur `MINDEDGE_STATE_DIR` untuk mengganti direktori state bawaan `%LocalAppData%\MindEdge\Connector`. Jalankan `npm run test:connector` dari root repository.
