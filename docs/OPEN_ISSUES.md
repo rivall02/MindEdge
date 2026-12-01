@@ -131,3 +131,139 @@ These are the remaining implementation and validation gaps after the current ver
 - Measure 30-second awareness, report latency, reconnect behavior, battery/network impact, and failure recovery on supported Windows/mobile environments.
 - Complete accessibility and privacy reviews.
 - Publish known limitations, support process, responsible disclosure path, and pilot checklist.
+
+---
+
+# Issue terbuka untuk penguatan MVP MindEdge — Bahasa Indonesia
+
+Berikut celah implementasi dan validasi yang tersisa setelah alur vertikal saat ini. Setiap judul merupakan satu issue GitHub sesuai urutan prioritasnya. Beberapa uraian masalah mencatat keadaan saat issue pertama kali dibuat; periksa status GitHub dan bukti terbaru sebelum menyimpulkan bahwa pekerjaan masih terbuka.
+
+## P0 — Audit keamanan independen untuk pairing, enkripsi, persetujuan, dan pemulihan
+
+**Masalah:** MVP memakai ECDH P-256, HKDF-SHA-256, AES-256-GCM, DPAPI, bearer token endpoint, verifikasi pengguna WebAuthn, dan pencabutan saat pemulihan. Tes otomatis tersedia, tetapi audit kriptografi/keamanan aplikasi independen belum dilakukan.
+
+**Kriteria penerimaan:**
+
+- Perbarui model ancaman sesuai protokol yang diimplementasikan.
+- Tinjau siklus hidup kunci, penyadapan/pemakaian ulang QR, pencabutan endpoint, semantik WebAuthn, sesi, penyimpanan rahasia, dan metadata relay.
+- Catat temuan, perbaiki, dan uji regresi sebelum pilot.
+
+## P0 — Ganti penyimpanan relay pengembangan dengan PostgreSQL dan migrasi
+
+**Masalah:** Relay yang dihosting sendiri menyimpan state dalam berkas JSON atomik. Ini cocok untuk prototipe lokal, tetapi tidak untuk operasi produksi serentak dan tangguh.
+
+**Kriteria penerimaan:**
+
+- Skema dan migrasi PostgreSQL menyimpan akun, hash token endpoint, sesi, state pairing, envelope ciphertext, metadata audit, dan penanda penghapusan.
+- Uji pencegahan replay transaksional, penghapusan data kedaluwarsa, pencabutan saat pemulihan akun, pencadangan/pemulihan, dan akses serentak.
+- Relay tetap tidak dapat menyimpan payload plaintext.
+
+## P0 — Kontrol penyalahgunaan persisten, jejak audit, dan observabilitas keamanan
+
+**Masalah:** Pembatasan permintaan semula memakai jendela tetap dalam memori dan peristiwa keamanan tidak memiliki permukaan audit persisten.
+
+**Kriteria penerimaan:**
+
+- Kuota akun/IP/endpoint persisten dan memahami proxy.
+- Catat login, verifikasi, pemulihan, pairing, pencabutan, autentikasi gagal, pembatasan permintaan, dan tindakan kontrol tanpa konten sensitif.
+- Operator menerima kesehatan layanan, kedalaman antrean, penghapusan data kedaluwarsa, dan peringatan penyalahgunaan.
+
+## P0 — Onboarding kunci pemulihan dan pemulihan riwayat terenkripsi
+
+**Masalah:** Pemulihan email mencabut endpoint dengan benar, tetapi kunci pemulihan milik pengguna dan pemulihan ciphertext historis belum ada.
+
+**Kriteria penerimaan:**
+
+- Pengguna membuat, memverifikasi, mengekspor, dan menyimpan kunci pemulihan secara aman saat onboarding.
+- Akses laporan terenkripsi lama mengikuti model kunci pemulihan yang didokumentasikan.
+- Jika semua endpoint tepercaya dan kunci pemulihan hilang, UX menjelaskan akibatnya secara jelas dan telah diuji.
+
+## P1 — Pengiriman email verifikasi dan pemulihan siap produksi
+
+**Masalah:** Relay memiliki webhook pengiriman generik dan kotak keluar pengembangan, tetapi belum ada template penyedia email, aturan percobaan ulang, atau jalur operasional anti-enumerasi.
+
+**Kriteria penerimaan:**
+
+- Konfigurasi/adapter penyedia produksi memakai tautan sekali pakai, kedaluwarsa, dan tanpa konten sensitif.
+- Kegagalan, percobaan ulang, bounce, dan gangguan pengiriman dapat diamati.
+- Registrasi, verifikasi, pemulihan, pencabutan sesi, dan pairing ulang lulus E2E pada topologi deployment.
+
+## P1 — Transport WebSocket terautentikasi dengan fallback polling
+
+**Masalah:** Connector dan PWA memakai polling kotak masuk HTTP terenkripsi. Cara ini bekerja, tetapi kurang langsung dan menghabiskan baterai/jaringan.
+
+**Kriteria penerimaan:**
+
+- WebSocket terautentikasi mengirim ketersediaan envelope terenkripsi dan state koneksi.
+- Polling HTTP tetap tersedia sebagai fallback yang dibatasi.
+- Reconnect menyelaraskan cursor, tidak melanjutkan agent otomatis, dan tidak menggandakan eksekusi instruksi.
+
+## P1 — Kemasan layanan, instalasi, pembaruan, dan pencabutan Connector Windows
+
+**Masalah:** Connector memiliki helper scheduled task per pengguna, tetapi belum memiliki installer, siklus hidup sekelas layanan, kanal pembaruan bertanda tangan, atau UX perbaikan/pencopotan lokal.
+
+**Kriteria penerimaan:**
+
+- Installer bertanda tangan mendaftarkan connector latar belakang per pengguna dengan hak akses minimum.
+- Upgrade, rollback, perbaikan, dan pencopotan didokumentasikan dan diuji.
+- Penonaktifan/pencabutan lokal menghapus kredensial, menghentikan polling, dan melaporkan keadaan sebenarnya ke PWA.
+
+## P1 — Penegakan sumber daya dan keselamatan perangkat
+
+**Masalah:** Batas durasi, RAM working set, dan jeda saat baterai rendah sudah ada; kuota CPU, data jaringan, telemetri suhu, serta pelaporan telemetri yang tidak didukung belum ada.
+
+**Kriteria penerimaan:**
+
+- Kebijakan CPU/RAM/jaringan/suhu/baterai dapat diatur per profil adapter.
+- Telemetri perangkat keras yang tidak didukung ditandai tidak tersedia, bukan diasumsikan aman.
+- Pelanggaran ambang menjeda secara aman sebagai bawaan, mengirim laporan berbasis bukti, dan memerlukan persetujuan untuk melanjutkan.
+
+## P1 — Validasi adapter agent asli dan kepatuhan kemampuannya
+
+**Masalah:** Adapter saat ini adalah executable generik lokal dalam daftar izin. Codex, Claude Code, dan Gemini CLI belum divalidasi sebagai adapter MindEdge asli.
+
+**Kriteria penerimaan:**
+
+- Mulai dari satu CLI/agent nyata berdasarkan antarmuka terdokumentasi dan tes Windows terkontrol.
+- Negosiasi kemampuan, bukti terstruktur, instruksi biasa, jeda, berhenti aman, dan fallback paksa diverifikasi per versi.
+- Perilaku yang tidak didukung ditampilkan demikian, bukan diperkirakan.
+
+## P1 — Manajemen state PWA produksi dan UX status seluler lengkap
+
+**Masalah:** PWA sudah memiliki autentikasi, pairing, pengambilan laporan terenkripsi, dan kontrol berbatas; navigasi perangkat/proyek, riwayat laporan, kotak peringatan, riwayat persetujuan, dan tampilan offline masih perlu dipoles serta diuji.
+
+**Kriteria penerimaan:**
+
+- Pemilihan beberapa perangkat dan proyek tidak ambigu; state langsung/cache/degradasi/offline memiliki waktu yang jelas.
+- Ciphertext dalam cache hanya dapat didekripsi secara lokal selama kunci pairing masih ada di memori.
+- Aksesibilitas seluler, keyboard, label pembaca layar, instalasi, error, dan reduced motion diuji otomatis/manual.
+
+## P1 — Notifikasi generik WhatsApp dan Telegram atas pilihan pengguna
+
+**Masalah:** Webhook keluar generik tersedia, tetapi adapter penyedia WhatsApp/Telegram, UX persetujuan, percobaan ulang, dan kontrol berhenti belum ada.
+
+**Kriteria penerimaan:**
+
+- Pengguna mengaktifkan kanal yang dipilih secara eksplisit dan dapat menonaktifkannya.
+- Pesan hanya berisi pemicu umum yang disetujui, tanpa konten proyek/laporan/instruksi.
+- Kegagalan pengiriman tidak menghambat jalur kontrol terenkripsi.
+
+## P2 — Kesetaraan deployment terkelola/mandiri dan pemulihan bencana
+
+**Masalah:** Starter Docker Compose tersedia, tetapi deployment terkelola, panduan TLS/reverse proxy, cadangan, jendela penghapusan, upgrade, pemeriksaan kesehatan, dan tes kesetaraan belum lengkap.
+
+**Kriteria penerimaan:**
+
+- Build terkelola dan mandiri lulus rangkaian kesesuaian protokol yang sama.
+- Terminasi TLS, konfigurasi lingkungan, backup/restore, penghapusan, upgrade, dan runbook insiden didokumentasikan serta dilatih.
+- Endpoint kesehatan tidak membocorkan data sensitif.
+
+## P2 — Kesiapan pilot: kinerja, aksesibilitas, keandalan, dan proses pengungkapan
+
+**Masalah:** Tes unit, batas, dan alur vertikal lulus, tetapi target penerimaan belum diukur lewat pilot pribadi.
+
+**Kriteria penerimaan:**
+
+- Ukur kesadaran status dalam 30 detik, latensi laporan, reconnect, dampak baterai/jaringan, dan pemulihan kegagalan pada Windows/seluler yang didukung.
+- Selesaikan tinjauan aksesibilitas dan privasi.
+- Publikasikan batasan yang diketahui, proses dukungan, jalur pengungkapan bertanggung jawab, dan daftar periksa pilot.
