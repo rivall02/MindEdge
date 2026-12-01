@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
-import { mkdtemp, rm, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { existsSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { spawn, spawnSync } from 'node:child_process'
@@ -9,8 +9,10 @@ import { AccountService, createRelayServer, EndpointAuthenticator, InMemoryRelay
 import { decryptEnvelope, derivePairingEnvelopeKey, encryptEnvelope, generatePairingKeyPair } from '../packages/crypto/dist/index.js'
 
 const workspace = resolve(fileURLToPath(new URL('..', import.meta.url)))
-const stateDirectory = await mkdtemp(join(tmpdir(), 'mindedge-e2e-state-'))
-const projectDirectory = await mkdtemp(join(tmpdir(), 'mindedge-e2e-project-'))
+const scratchDirectory = join(workspace, '.mindedge')
+await mkdir(scratchDirectory, { recursive: true })
+const stateDirectory = await mkdtemp(join(scratchDirectory, 'e2e-state-'))
+const projectDirectory = await mkdtemp(join(scratchDirectory, 'e2e-project-'))
 await setupGitProject(projectDirectory)
 const authenticator = new EndpointAuthenticator()
 const accounts = new AccountService(undefined, (accountId) => authenticator.revokeAccount(accountId))
@@ -102,8 +104,10 @@ try {
 
 function connector(...args) {
   const dll = join(workspace, 'apps', 'windows-connector', 'src', 'MindEdge.Connector', 'bin', 'Debug', 'net10.0', 'MindEdge.Connector.dll')
+  const bundledDotnet = join(workspace, '.dotnet', 'dotnet.exe')
+  const dotnet = existsSync(bundledDotnet) ? bundledDotnet : 'dotnet'
   return new Promise((resolveCall, rejectCall) => {
-    const child = spawn(join(workspace, '.dotnet', 'dotnet.exe'), [dll, ...args], {
+    const child = spawn(dotnet, [dll, ...args], {
       cwd: workspace, env: { ...process.env, MINDEDGE_STATE_DIR: stateDirectory }, windowsHide: true,
     })
     let stdout = ''

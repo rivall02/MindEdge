@@ -1,5 +1,6 @@
 import { appendFileSync, mkdirSync } from 'node:fs'
 import { join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { AccountService, type AccountServiceState } from './account-service.js'
 import { EndpointAuthenticator, type EndpointAuthState } from './endpoint-authenticator.js'
 import { JsonStateFile } from './json-state-file.js'
@@ -31,7 +32,7 @@ let auditLog: RelayServerOptions['auditLog']
 if (process.env.DATABASE_URL) {
   console.log('MindEdge relay: initializing PostgreSQL persistence...')
   const dbPool = createDatabasePool(process.env.DATABASE_URL)
-  const migrationsDir = resolve(join(process.cwd(), 'migrations'))
+  const migrationsDir = fileURLToPath(new URL('../migrations/', import.meta.url))
   await runMigrations(dbPool, migrationsDir)
   console.log('MindEdge relay: PostgreSQL migrations applied.')
 
