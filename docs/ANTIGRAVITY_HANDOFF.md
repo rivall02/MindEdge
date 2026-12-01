@@ -40,3 +40,48 @@ Technical cautions:
 
 Work autonomously within these constraints. Make small cohesive changes, use `apply_patch` for edits, preserve unrelated work, test proportionally to risk, and finish each task with an evidence-backed summary plus remaining risks.
 ```
+
+---
+
+# Handoff kelanjutan MindEdge — Bahasa Indonesia
+
+Gunakan prompt berikut saat memindahkan pekerjaan ke Antigravity. Aturannya sengaja ketat: pertahankan batas keamanan yang sudah diimplementasikan dan kerjakan issue terbuka, bukan mengganti proyek dengan mock.
+
+```text
+Anda melanjutkan MVP MindEdge di repository ini. Baca `AGENTS.md` dan seluruh dokumentasi `.intro/` terlebih dahulu, lalu `docs/OPEN_ISSUES.md`. Gunakan `.intro` sebagai sumber utama produk/keamanan dan dokumen issue terbuka sebagai backlog tersisa.
+
+Keadaan implementasi saat ini:
+- PWA React/Vite di `apps/pwa`: UI liquid glass, manifest/service worker PWA, klien email/kata sandi, UI verifikasi/pemulihan, pairing QR/manual, state beberapa perangkat selama sesi, pengambilan/cache laporan terenkripsi, pengiriman instruksi biasa, step-up WebAuthn sebelum kontrol sensitif, UI permintaan wake sebatas upaya.
+- Relay TypeScript di `apps/relay`: validasi envelope buram protokol 1.0, kotak masuk HTTP, batas retensi/replay, akun/sesi/pemulihan, pairing QR dua endpoint, pertukaran kunci publik ECDH, hash token endpoint, state prototipe JSON, webhook pengiriman token/kotak keluar pengembangan, webhook notifikasi/wake generik, starter Docker Compose. Jalur PostgreSQL dan audit/kuota persisten telah ditambahkan; periksa issue untuk sisa validasinya.
+- Connector Windows .NET 10 di `apps/windows-connector`: daftar izin proyek, bukti Git/berkas/proses, pembuatan laporan/penyaringan rahasia, state endpoint terlindungi DPAPI, kompatibilitas ECDH P-256 + HKDF-SHA-256/AES-256-GCM dengan Web Crypto, QR SVG lokal, polling kotak masuk, instruksi berbatas dan idempoten, validasi keputusan persetujuan, adapter executable generik dalam daftar izin, jeda/lanjut/berhenti aman/fallback berhenti paksa, sebagian guard sumber daya, skrip startup task.
+- Kontrak/tipe bersama ada di `packages/contracts`; kriptografi browser bersama di `packages/crypto`.
+- Tes lintas runtime adalah `npm run test:e2e`: pairing, laporan terenkripsi, instruksi, idempotensi, dan berhenti darurat pada agent uji.
+
+Aturan produk/keamanan yang tidak dapat ditawar:
+1. Relay tidak pernah menerima laporan proyek, log, instruksi, atau isi persetujuan plaintext. Jangan tambahkan dekripsi sisi server.
+2. Jangan simpan kunci AES endpoint, bearer token endpoint, token sesi akun, atau laporan plaintext dalam storage browser. Materi pairing PWA sengaja hanya di memori.
+3. Pemulihan harus mencabut semua sesi dan endpoint; pairing ulang wajib.
+4. Reconnect/wake hanya memulihkan pengamatan. Agent tidak boleh lanjut tanpa persetujuan baru.
+5. Mulai, lanjut, jeda, dan berhenti paksa memerlukan keputusan persetujuan biometrik/PIN WebAuthn yang valid dan kedaluwarsa; instruksi biasa yang dibatasi tidak memerlukannya. Audit implementasi aktual sebelum mengklaim jaminan ini untuk produksi.
+6. Setiap tindakan jarak jauh harus menargetkan akun/perangkat/proyek/agent/tugas/adapter tertentu, dengan waktu kedaluwarsa dan kunci idempotensi. Jangan perluas cakupan proses adapter atau proyek.
+7. Jangan klaim agent berhenti/selesai tanpa bukti proses yang diamati. Sinyal wake yang terkirim bukan bukti perangkat menyala.
+8. Patuhi batas UI pengguna: pakai skill frontend/GSAP/UI yang terpasang, pertahankan arah liquid glass merah yang disetujui, dukungan reduced motion, label aksesibel, dan kejelasan kontrol mobile-first.
+9. Jangan implementasikan cakupan yang ditunda: aplikasi native, kolaborasi multi-pengguna, modul keuangan, remote desktop, marketplace, atau otonomi tanpa batas.
+
+Urutan pengerjaan:
+1. Jalankan dan catat `npm test`, `npm run test:dotnet`, `npm run test:connector -- --no-restore`, dan `npm run test:e2e` (relay/E2E memerlukan izin localhost dalam shell terbatas).
+2. Jadikan setiap judul `docs/OPEN_ISSUES.md` issue GitHub bila belum ada; tautkan PR/tes implementasi.
+3. Kerjakan P0 lebih dulu: persiapan audit keamanan independen, PostgreSQL/migrasi, kontrol keamanan/audit persisten, dan desain kunci pemulihan. Jangan sebut proyek siap produksi sebelum semuanya selesai.
+4. Bangun P1 bertahap dengan tes dan dokumentasi setiap milestone.
+5. Sebelum handoff, perbarui `.intro/docs/IMPLEMENTATION_PLAN.md`, `README.md`, serta dokumen ancaman/validasi untuk memisahkan bukti implementasi dari rencana.
+
+Perhatian teknis:
+- Penyimpanan relay JSON adalah prototipe. Gunakan PostgreSQL untuk operasi serentak; jangan mencoba menskalakan JSON.
+- Beberapa respons pairing lama memakai casing JSON campuran; normalisasi melalui tes kompatibilitas berversi, bukan perubahan diam-diam yang merusak.
+- QR connector dibuat lokal dengan `Net.Codecrete.QrCodeGenerator`; jangan kirim payload QR ke generator pihak ketiga.
+- Webhook notifikasi/wake generik hanya titik sambungan. Tambahkan persetujuan penyedia, penyaringan konten, percobaan ulang, dan kontrol operasional sebelum menyebut dukungan WhatsApp/Telegram.
+- Adapter CLI generik adalah sarana uji keamanan, bukan integrasi Codex/Claude/Gemini yang tervalidasi. Bangun adapter asli hanya dari antarmuka stabil yang terbukti.
+- Hindari kriptografi buatan sendiri. Setiap perubahan kripto memerlukan vektor uji lintas Web Crypto TypeScript dan .NET serta tinjauan eksternal.
+
+Bekerjalah mandiri dalam batas ini. Buat perubahan kecil yang koheren, gunakan `apply_patch`, pertahankan pekerjaan yang tidak terkait, uji sesuai risiko, dan akhiri setiap tugas dengan ringkasan berbasis bukti serta risiko yang tersisa.
+```
