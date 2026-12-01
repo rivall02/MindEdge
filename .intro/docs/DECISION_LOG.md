@@ -119,3 +119,126 @@ This log separates established founder direction, proposals, assumptions, and op
 - **Consequences:** No production implementation or dependency installation begins until validation gates are satisfied. Technical recommendations may still be revised based on evidence.
 - **Related documents:** `MVP_BRIEF.md`, `TECHNICAL_FEASIBILITY.md`, `ARCHITECTURE_VALIDATION_PLAN.md`.
 
+---
+
+# Catatan Keputusan — Bahasa Indonesia
+
+## Tujuan
+
+Catatan ini memisahkan arah yang ditetapkan pendiri, usulan, asumsi, dan keputusan terbuka. Tambahkan catatan bertanggal setiap kali pendiri menyetujui atau mengubah pilihan produk/arsitektur yang penting.
+
+## Istilah status
+
+- **Keputusan pendiri:** Ditetapkan langsung oleh pendiri.
+- **Disetujui:** Usulan diterima secara eksplisit oleh pendiri.
+- **Diusulkan:** Direkomendasikan tetapi belum diterima.
+- **Asumsi:** Dasar sementara yang perlu divalidasi.
+- **TBD:** Belum diputuskan.
+- **Digantikan:** Keputusan telah diganti oleh keputusan berikutnya.
+
+## Keputusan yang ditetapkan
+
+| ID | Keputusan | Status | Sumber |
+|---|---|---|---|
+| FD-001 | Nama proyek adalah MindEdge. | Keputusan pendiri | Prompt inisialisasi |
+| FD-002 | MindEdge adalah proyek sumber terbuka untuk pasar global. | Keputusan pendiri | Prompt inisialisasi |
+| FD-003 | MindEdge diposisikan sebagai Self-Evolving Personal Intelligence Platform, atau AI-Powered Personal Operating System. | Keputusan pendiri | Prompt inisialisasi |
+| FD-004 | Tagline adalah “Your mind. Your world. Connected.” | Keputusan pendiri | Prompt inisialisasi |
+| FD-005 | CMMC—Connect, Merge, Manage, Control—adalah filosofi inti. | Keputusan pendiri | Prompt inisialisasi |
+| FD-006 | Perbaikan diri berkelanjutan berbasis bukti adalah kemampuan mendasar. | Keputusan pendiri | Prompt inisialisasi |
+| FD-007 | MindEdge mencakup pekerjaan digital dan pengelolaan kehidupan pribadi. | Keputusan pendiri | Prompt inisialisasi |
+| FD-008 | Pengguna tetap mengendalikan data, izin, memori, perangkat, dan tindakan sensitif. | Keputusan pendiri | Prompt inisialisasi |
+| FD-009 | MindEdge menghindari ketergantungan permanen pada satu model/penyedia AI. | Keputusan pendiri | Prompt inisialisasi |
+| FD-010 | Pada saat inisialisasi, proyek berada di Fase 0 dan implementasi memerlukan izin pendiri. | Keputusan pendiri | Prompt inisialisasi |
+| FD-011 | Dokumentasi fondasi disimpan dalam `.intro` pada tahap awal. | Keputusan pendiri | Instruksi pendiri, 2026-11-30 |
+| FD-012 | Pengguna awal adalah mahasiswa/pengembang dengan beberapa proyek Windows yang membutuhkan pemantauan/kendali saat jauh dari laptop. | Keputusan pendiri | Penemuan MVP, 2026-11-30 |
+| FD-013 | MVP berfokus pada status/progres proyek, log/error/hasil tes, instruksi agent, dan Emergency Stop. | Keputusan pendiri | Penemuan MVP, 2026-11-30 |
+| FD-014 | Klien utama MVP adalah PWA Android/iPhone/iPad; aplikasi native menyusul. | Keputusan pendiri | Penemuan MVP, 2026-11-30 |
+| FD-015 | MVP mendukung beberapa laptop/desktop Windows dan pemilihan perangkat/proyek. | Keputusan pendiri | Penemuan MVP, 2026-11-30 |
+| FD-016 | MVP memakai koneksi hibrida dengan relay antara klien seluler dan Windows. | Keputusan pendiri | Penemuan MVP, 2026-11-30 |
+| FD-017 | Status/log/laporan relay disimpan tujuh hari; ringkasan bawaan dan log lengkap opsional per proyek. | Keputusan pendiri | Penemuan MVP, 2026-11-30 |
+| FD-018 | Reconnect/wake otomatis boleh memulihkan status, tetapi agent baru boleh lanjut setelah persetujuan eksplisit. | Keputusan pendiri | Penemuan MVP, 2026-11-30 |
+| FD-019 | Mulai agent pertama, reconnect/lanjut, dan tindakan risiko tinggi perlu biometrik/PIN. | Keputusan pendiri | Penemuan MVP, 2026-11-30 |
+| FD-020 | Pairing perangkat memakai akun terautentikasi dan verifikasi QR. | Keputusan pendiri | Penemuan MVP, 2026-11-30 |
+| FD-021 | WhatsApp/Telegram adalah kanal pelaporan opsional yang diaktifkan pengguna; PWA tetap utama. | Keputusan pendiri | Penemuan MVP, 2026-11-30 |
+| FD-022 | Repository Git didahulukan; folder biasa yang ditambahkan manual juga didukung. | Keputusan pendiri | Penemuan MVP, 2026-11-30 |
+| FD-023 | Hubungan agent–proyek boleh dideteksi otomatis tetapi perlu konfirmasi/koreksi pengguna bila ambigu. | Keputusan pendiri | Penemuan MVP, 2026-11-30 |
+| FD-024 | Pemindaian Windows dibatasi pada proyek terdaftar dan folder coding yang diaktifkan; tidak boleh seluruh drive. | Keputusan pendiri | Penemuan MVP, 2026-11-30 |
+| FD-025 | MVP berhasil jika pengguna cepat mengetahui status proyek akurat dari jauh, memahami masalah penting, mengirim instruksi, dan menghentikan agent saat perlu. | Keputusan pendiri | Penemuan MVP, 2026-11-30 |
+| FD-026 | MVP untuk satu pemilik akun dengan perangkat/proyek sendiri; kolaborasi multi-pengguna ditunda. | Keputusan pendiri | Penemuan MVP, 2026-11-30 |
+| FD-027 | Pemulihan akun memakai email, mencabut sesi/koneksi perangkat, dan mewajibkan pairing ulang. | Keputusan pendiri | Penemuan MVP, 2026-11-30 |
+| FD-028 | Login normal memakai email/kata sandi; verifikasi email wajib sebelum pairing, koneksi proyek, atau kontrol jarak jauh. | Keputusan pendiri | Penemuan MVP, 2026-11-30 |
+| FD-029 | MindEdge mendukung relay terkelola dan relay mandiri. | Keputusan pendiri | Penemuan MVP, 2026-11-30 |
+| FD-030 | Data relay terenkripsi ujung ke ujung; pengguna memegang kunci pemulihan; riwayat tidak dapat dipulihkan jika semua perangkat tepercaya dan kunci hilang. | Keputusan pendiri | Penemuan MVP, 2026-11-30 |
+| FD-031 | WhatsApp/Telegram hanya menerima peringatan pendek; laporan lengkap/rincian sensitif tetap di PWA. | Keputusan pendiri | Penemuan MVP, 2026-11-30 |
+| FD-032 | Connector Windows membuat laporan lokal dan mengenkripsinya sebelum relay. | Keputusan pendiri | Penemuan MVP, 2026-11-30 |
+| FD-033 | Connector Windows mulai otomatis di latar belakang dengan izin minimum dan cakupan folder/proyek disetujui. | Keputusan pendiri | Penemuan MVP, 2026-11-30 |
+| FD-034 | PWA boleh memulai agent baru di latar belakang pada Windows terhubung; agent terakhir boleh jadi bawaan; mulai awal perlu biometrik/PIN. | Keputusan pendiri | Penemuan MVP, 2026-11-30 |
+| FD-035 | Eksekusi latar belakang memakai batas aman dan profil per proyek untuk durasi, CPU/RAM, jaringan, suhu, dan baterai. | Keputusan pendiri | Penemuan MVP, 2026-11-30 |
+| FD-036 | Saat batas tercapai, bawaan adalah jeda aman, laporan, tunggu persetujuan; bahaya perangkat keras kritis boleh memerlukan berhenti pelindung. | Keputusan pendiri | Penemuan MVP, 2026-11-30 |
+| FD-037 | Pendiri menyetujui arah MVP serta validasi arsitektur/teknis sebelum implementasi. | Keputusan pendiri | Persetujuan, 2026-11-30 |
+| FD-038 | MindEdge mengadopsi Apache License 2.0 untuk fondasi repository. | Rekomendasi disetujui pendiri | Milestone 0, 2026-11-30 |
+| FD-039 | Repository lokal memakai branch awal `main` dan tata kelola dipimpin pendiri saat fondasi/validasi. | Arah disetujui pendiri | Milestone 0, 2026-11-30 |
+
+## Usulan saat catatan dibuat
+
+| ID | Usulan | Status | Catatan |
+|---|---|---|---|
+| PR-001 | Pakai nama Adaptive Intelligence Engine (AIE). | Diusulkan | Nama kerja |
+| PR-002 | Susun ekosistem Core, Intelligence, Agent, Relay, Web, Desktop, Mobile, CLI, SDK. | Diusulkan | Batas perlu analisis MVP/arsitektur |
+| PR-003 | Utamakan monolit modular sampai kebutuhan layanan terdistribusi terbukti. | Diusulkan | Panduan arsitektur, bukan persetujuan |
+| PR-004 | Mulai kemampuan baru/sensitif dalam mode reaktif dan perluas otonomi bertahap. | Diusulkan | Perlu desain kebijakan formal |
+| PR-005 | Laporan adaptif: status langsung/permintaan, milestone, peringatan penting, dan periode tenang saat stabil. | Diusulkan | Aturan/ambang pasti belum ada |
+| PR-006 | Gunakan Apache-2.0 untuk lisensi. | Direkomendasikan | Perlu tinjauan pendiri/hukum akhir |
+| PR-007 | Control plane monolit modular plus Connector Windows berizin terpisah. | Direkomendasikan | Hindari kompleksitas layanan terdistribusi prematur |
+| PR-008 | Tiga heartbeat stabil setelah insiden sebelum mode tenang dengan backoff. | Direkomendasikan | Validasi terhadap kelelahan notifikasi |
+| PR-009 | Validasi connector, kontrak adapter, enkripsi, relay, dan persetujuan PWA sebelum implementasi luas. | Direkomendasikan | Risiko tertinggi dulu |
+| PR-010 | Kontrak kemampuan netral penyedia dan laporan berbasis bukti untuk adapter. | Direkomendasikan | Cegah asumsi penyedia masuk model inti |
+| PR-011 | Pisahkan adapter API penyedia dari CLI agent coding, gunakan negosiasi kemampuan. | Direkomendasikan | Tinjauan dokumentasi resmi awal |
+| PR-012 | Gunakan C#/.NET untuk connector dan TypeScript untuk PWA/relay modular dengan gerbang validasi vertikal. | Direkomendasikan | Cocok untuk Windows, kontrak web, self-hosting |
+| PR-013 | Gunakan PostgreSQL untuk metadata/ciphertext retensi singkat; tunda broker, microservice, graf/vektor, dan orkestrasi sampai terukur. | Direkomendasikan | Minimalkan kompleksitas operasi awal |
+| PR-014 | Gunakan JSON Schema berversi sebagai kontrak lintas bahasa awal. | Direkomendasikan | Mudah dibaca, netral bahasa, dapat diuji |
+
+## Keputusan yang masih terbuka saat catatan dibuat
+
+| ID | Keputusan diperlukan | Alasan | Status |
+|---|---|---|---|
+| OD-001 | Pengguna sasaran dan masalah utama | Menentukan MVP/validasi | Dipilih untuk penemuan, perlu validasi |
+| OD-002 | Alur/cakupan/pengecualian/metrik MVP | Cegah semua modul dibangun sekaligus | Arah dipilih; kriteria/metrik TBD |
+| OD-003 | Lisensi dan tata kelola | Rilis sumber terbuka yang kredibel | Apache-2.0 diadopsi; tata kelola awal dipimpin pendiri |
+| OD-004 | Klien utama/platform | Menentukan arsitektur/stack | PWA + Windows dipilih; native nanti |
+| OD-005 | Deployment lokal/mandiri/terkelola/hibrida | Menentukan kepercayaan/operasi | Hibrida dipilih; pengemasan/operasi divalidasi |
+| OD-006 | Identitas, kepercayaan perangkat, izin | Dasar tindakan jarak jauh/otonom | Akun, QR, email, biometrik/PIN, pemulihan ditetapkan; implementasi divalidasi |
+| OD-007 | Kepemilikan, sinkronisasi, retensi data | Privasi/keandalan | E2EE dan tujuh hari ditetapkan; siklus kunci/sinkronisasi divalidasi |
+| OD-008 | Penyimpanan/pengambilan/validasi memori | Inti kecerdasan adaptif | TBD |
+| OD-009 | Sandbox agent dan model kemampuan plugin | Batas keamanan inti | TBD |
+| OD-010 | Tech stack | Mengikuti produk/arsitektur | TBD saat dokumen dibuat |
+| OD-011 | Identitas visual rinci | Presentasi publik | TBD saat dokumen dibuat |
+| OD-012 | Pendanaan/operasi berkelanjutan | Hosting/dukungan/tata kelola | TBD |
+
+## Templat catatan keputusan
+
+### DR-XXX — Judul keputusan
+
+- **Tanggal:** YYYY-MM-DD
+- **Status:** Diusulkan / Disetujui / Digantikan
+- **Pemilik:** Pendiri atau penanggung jawab bernama
+- **Konteks:** Masalah atau batasan apa yang memerlukan keputusan?
+- **Alternatif:** Pilihan masuk akal apa yang dinilai?
+- **Keputusan:** Apa yang dipilih?
+- **Alasan:** Mengapa dipilih?
+- **Konsekuensi:** Manfaat, biaya, risiko, dan tindak lanjut.
+- **Dokumen terkait:** Tautan dokumentasi terdampak.
+
+### DR-001 — Persetujuan arah MVP dan validasi
+
+- **Tanggal:** 2026-11-30
+- **Status:** Disetujui
+- **Pemilik:** Pendiri
+- **Konteks:** MindEdge membutuhkan arah produk pertama yang fokus dan aman sebelum implementasi.
+- **Alternatif:** Mulai coding segera; memperluas konsep terus; atau memvalidasi MVP terpilih dan arsitektur berisiko tertinggi dahulu.
+- **Keputusan:** Setujui arah MVP dan lanjut ke validasi arsitektur/teknis sebelum implementasi.
+- **Alasan:** MVP bergantung pada kendali Windows di latar belakang, adapter banyak agent, E2EE, relay, dan pemulihan yang berisiko tinggi.
+- **Konsekuensi:** Tidak ada implementasi produksi atau instalasi dependensi sampai gerbang validasi terpenuhi; rekomendasi teknis dapat berubah mengikuti bukti.
+- **Dokumen terkait:** `MVP_BRIEF.md`, `TECHNICAL_FEASIBILITY.md`, `ARCHITECTURE_VALIDATION_PLAN.md`.
+
