@@ -17,3 +17,24 @@ Project maintainers may edit or remove inappropriate content, reject contributio
 
 Enforcement decisions should be documented privately, applied consistently, and avoid retaliation against good-faith reporters.
 
+---
+
+# Kode Etik — Bahasa Indonesia
+
+Kontributor MindEdge diharapkan menjaga komunitas yang saling menghormati, inklusif, dan jujur secara teknis.
+
+## Perilaku yang diharapkan
+
+- Hormati orang lain tanpa memandang latar belakang, identitas, pengalaman, atau pandangan.
+- Kritik gagasan dan implementasi, bukan pribadi seseorang.
+- Sampaikan keterbatasan, ketidakpastian, dan kesalahan secara terbuka.
+- Hormati privasi, persetujuan, dan batas keamanan.
+- Bantu pendatang baru memahami konteks dan harapan kontribusi.
+- Hindari pelecehan, ancaman, diskriminasi, perilaku seksual yang tidak pantas, penyebaran data pribadi, dan gangguan yang disengaja.
+
+## Penegakan
+
+Pengelola proyek dapat menyunting atau menghapus konten yang tidak pantas, menolak kontribusi, membatasi partisipasi, atau melarang pelanggaran yang berulang maupun berat. Laporan harus dikirim secara pribadi kepada pengelola setelah kanal pelaporan privat tersedia. Jangan ungkapkan informasi pribadi atau keamanan yang sensitif dalam issue publik.
+
+Keputusan penegakan harus didokumentasikan secara privat, diterapkan secara konsisten, dan tidak boleh membalas pelapor yang bertindak dengan itikad baik.
+

@@ -31,3 +31,38 @@ Include:
 
 The authoritative requirements are in `.intro/docs/SECURITY_PRIVACY.md` and `.intro/docs/THREAT_MODEL.md`.
 
+---
+
+# Kebijakan Keamanan — Bahasa Indonesia
+
+## Status dukungan
+
+MindEdge masih pra-rilis dan belum memiliki versi yang didukung untuk produksi. Laporan keamanan tetap diterima untuk masalah dokumentasi, prototipe, dependensi, dan desain.
+
+## Melaporkan kerentanan
+
+Jangan membuat issue publik untuk kerentanan yang dapat membuka kredensial, data privat, kendali perangkat, kunci enkripsi, atau eksekusi jarak jauh.
+
+Sebelum alamat keamanan privat tersedia, gunakan pelaporan kerentanan privat GitHub setelah repository dipublikasikan. Jika kanal itu tidak tersedia, hubungi pemilik repository secara pribadi.
+
+Sertakan:
+
+- Komponen dan versi/commit yang terdampak.
+- Langkah reproduksi.
+- Perilaku yang diharapkan dan yang terjadi.
+- Dampak keamanan.
+- Saran mitigasi bila diketahui.
+- Apakah masalah telah diungkapkan di tempat lain.
+
+## Prinsip penanganan
+
+- Akui laporan dengan segera setelah kanal pelaporan terkelola tersedia.
+- Reproduksi masalah dan klasifikasikan dampak sebelum memublikasikan rinciannya.
+- Lindungi identitas pelapor dan bukti yang sensitif.
+- Koordinasikan perbaikan, rilis, dan pengungkapan.
+- Beri kredit kepada pelapor yang menginginkan atribusi.
+
+## Batas keamanan
+
+Persyaratan utama ada di `.intro/docs/SECURITY_PRIVACY.md` dan `.intro/docs/THREAT_MODEL.md`.
+

@@ -11,3 +11,18 @@ When the repository is published:
 
 Include operating system, component version, relevant sanitized diagnostics, reproduction steps, and expected behavior in support requests.
 
+---
+
+# Dukungan — Bahasa Indonesia
+
+MindEdge masih berada pada tahap desain dan validasi serta belum menyediakan dukungan produksi.
+
+Setelah repository dipublikasikan:
+
+- Gunakan diskusi untuk pertanyaan produk dan arsitektur.
+- Gunakan issue untuk bug yang dapat direproduksi dan pekerjaan fitur yang disetujui.
+- Gunakan pelaporan kerentanan privat untuk masalah keamanan.
+- Jangan kirim kredensial, kunci pemulihan, log privat, atau data pribadi.
+
+Saat meminta dukungan, sertakan sistem operasi, versi komponen, diagnosis relevan yang sudah disanitasi, langkah reproduksi, dan perilaku yang diharapkan.
+
