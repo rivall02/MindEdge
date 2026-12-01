@@ -1,5 +1,6 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
-import { EndpointAuthenticator } from './endpoint-authenticator.js'
+import type { EndpointAuthenticator } from './endpoint-authenticator.js'
+import type { PostgresAuthenticatorStore } from './postgres/postgres-authenticator-store.js'
 
 const pairingLifetimeMs = 5 * 60 * 1000
 
@@ -24,10 +25,10 @@ const systemClock: PairingClock = { now: () => new Date() }
 
 export class PairingService {
   readonly #records = new Map<string, PairingRecord>()
-  readonly #authenticator: EndpointAuthenticator
+  readonly #authenticator: EndpointAuthenticator | PostgresAuthenticatorStore
   readonly #clock: PairingClock
 
-  constructor(authenticator: EndpointAuthenticator, clock: PairingClock = systemClock) {
+  constructor(authenticator: EndpointAuthenticator | PostgresAuthenticatorStore, clock: PairingClock = systemClock) {
     this.#authenticator = authenticator
     this.#clock = clock
   }
@@ -68,18 +69,17 @@ export class PairingService {
     }
   }
 
-  confirmOnDevice(pairingId: string, secret: string): DevicePairingCompletion {
+  async confirmOnDevice(pairingId: string, secret: string): Promise<DevicePairingCompletion> {
     const record = this.#getActive(pairingId)
     if (record.secretHash !== hashPairingSecret(secret)) throw new PairingError('Pairing secret is invalid.')
     if (!record.accountId || !record.claimedAt) throw new PairingError('PWA confirmation is still required.')
     if (record.completed) throw new PairingError('Pairing challenge cannot be reused.')
-    record.completed = true
-
     const deviceToken = randomBytes(32).toString('base64url')
     const clientToken = randomBytes(32).toString('base64url')
+    await this.#authenticator.register(record.deviceEndpointId, deviceToken, record.accountId)
+    await this.#authenticator.register(record.clientEndpointId!, clientToken, record.accountId)
     record.clientToken = clientToken
-    this.#authenticator.register(record.deviceEndpointId, deviceToken, record.accountId)
-    this.#authenticator.register(record.clientEndpointId!, clientToken, record.accountId)
+    record.completed = true
     return {
       accountId: record.accountId,
       deviceEndpointId: record.deviceEndpointId,

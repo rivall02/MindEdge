@@ -5,7 +5,7 @@ import { EndpointAuthenticator, type EndpointAuthState } from './endpoint-authen
 import { JsonStateFile } from './json-state-file.js'
 import { PairingService } from './pairing-service.js'
 import { PersistentRelayStore } from './persistent-relay-store.js'
-import { createRelayServer, type TokenDelivery } from './server.js'
+import { createRelayServer, type TokenDelivery, type RelayServerOptions } from './server.js'
 import { GenericWebhookNotificationSink } from './notification-sink.js'
 import { WebhookWakeSink } from './wake-sink.js'
 import {
@@ -14,15 +14,19 @@ import {
   PostgresRelayStore,
   PostgresAccountStore,
   PostgresAuthenticatorStore,
+  PostgresRateLimiter,
+  PostgresAuditLog,
 } from './postgres/index.js'
 
 const dataDirectory = resolve(process.env.MINDEDGE_RELAY_DATA ?? join(process.cwd(), '.mindedge-relay'))
 mkdirSync(dataDirectory, { recursive: true })
 
-let store: any
-let authenticator: any
-let accounts: any
-let pairing: any
+let store: RelayServerOptions['store']
+let authenticator: EndpointAuthenticator | PostgresAuthenticatorStore
+let accounts: NonNullable<RelayServerOptions['accounts']>
+let pairing: PairingService
+let rateLimiter: RelayServerOptions['rateLimiter']
+let auditLog: RelayServerOptions['auditLog']
 
 if (process.env.DATABASE_URL) {
   console.log('MindEdge relay: initializing PostgreSQL persistence...')
@@ -35,6 +39,8 @@ if (process.env.DATABASE_URL) {
   authenticator = new PostgresAuthenticatorStore(dbPool)
   accounts = new PostgresAccountStore(dbPool)
   pairing = new PairingService(authenticator)
+  rateLimiter = new PostgresRateLimiter(dbPool)
+  auditLog = new PostgresAuditLog(dbPool)
 } else {
   const endpointFile = new JsonStateFile<EndpointAuthState>(join(dataDirectory, 'endpoints.json'))
   const accountFile = new JsonStateFile<AccountServiceState>(join(dataDirectory, 'accounts.json'))
@@ -60,6 +66,9 @@ const server = createRelayServer({
   tokenDelivery,
   notifications,
   wake,
+  rateLimiter,
+  auditLog,
+  trustProxy: process.env.MINDEDGE_TRUST_PROXY === 'true',
   allowedOrigin: process.env.MINDEDGE_ALLOWED_ORIGIN,
 })
 const port = Number(process.env.PORT ?? 8787)

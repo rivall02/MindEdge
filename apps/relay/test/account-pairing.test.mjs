@@ -35,24 +35,24 @@ test('requires email verification and revokes sessions and endpoints after recov
   assert.equal(endpointAuth.authenticate('Bearer old_endpoint_token_0123456789'), null)
 })
 
-test('requires both PWA claim and device confirmation and rejects QR replay', () => {
+test('requires both PWA claim and device confirmation and rejects QR replay', async () => {
   const clock = new TestClock('2026-11-30T04:30:00Z')
   const endpointAuth = new EndpointAuthenticator()
   const pairing = new PairingService(endpointAuth, clock)
   const devicePublicKey = 'A'.repeat(120)
   const clientPublicKey = 'B'.repeat(120)
   const challenge = pairing.start('device_laptop', 'Rhys Laptop', devicePublicKey)
-  assert.throws(() => pairing.confirmOnDevice(challenge.pairingId, challenge.secret), PairingError)
+  await assert.rejects(pairing.confirmOnDevice(challenge.pairingId, challenge.secret), PairingError)
   const claim = pairing.claim('account_rhys', challenge.pairingId, challenge.secret, clientPublicKey)
   assert.throws(() => pairing.completeForClient('account_rhys', challenge.pairingId), PairingPendingError)
-  const deviceCompletion = pairing.confirmOnDevice(challenge.pairingId, challenge.secret)
+  const deviceCompletion = await pairing.confirmOnDevice(challenge.pairingId, challenge.secret)
   const clientCompletion = pairing.completeForClient('account_rhys', challenge.pairingId)
   assert.equal(endpointAuth.authenticate(`Bearer ${deviceCompletion.deviceToken}`), 'device_laptop')
   assert.equal(endpointAuth.authenticate(`Bearer ${clientCompletion.clientToken}`), clientCompletion.clientEndpointId)
   assert.equal(deviceCompletion.clientEndpointId, claim.clientEndpointId)
   assert.equal(deviceCompletion.clientPublicKey, clientPublicKey)
   assert.equal(clientCompletion.devicePublicKey, devicePublicKey)
-  assert.throws(() => pairing.confirmOnDevice(challenge.pairingId, challenge.secret), PairingError)
+  await assert.rejects(pairing.confirmOnDevice(challenge.pairingId, challenge.secret), PairingError)
   assert.throws(() => pairing.completeForClient('account_rhys', challenge.pairingId), PairingError)
 })
 

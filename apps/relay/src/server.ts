@@ -1,9 +1,9 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import { AccountConflictError, AccountService, AuthenticationError, EmailNotVerifiedError } from './account-service.js'
-import { EndpointAuthenticator } from './endpoint-authenticator.js'
 import { type RelayStore, RelayPolicyError, RelayReplayError, RelayValidationError } from './relay-store.js'
 import { PairingError, PairingPendingError, PairingService } from './pairing-service.js'
-import { type AuditLog, type AuditEvent, NullAuditLog } from './audit-log.js'
+import { type AuditLog, NullAuditLog } from './audit-log.js'
+import { PostgresAccountStore } from './postgres/postgres-account-store.js'
 
 const maximumBodyBytes = 256 * 1024
 
@@ -12,16 +12,17 @@ const maximumBodyBytes = 256 * 1024
 // ---------------------------------------------------------------------------
 
 export interface RelayServerOptions {
-  store: RelayStore
+  store: RelayStore | AsyncRelayStore
   /**
    * Authenticator may be the in-memory EndpointAuthenticator (sync) or the
    * PostgresAuthenticatorStore (async). Both are accepted via the union below.
    */
   authenticator: SyncAuthenticator | AsyncAuthenticator
-  accounts?: AccountService
+  accounts?: AccountService | PostgresAccountStore
   pairing?: PairingService
   tokenDelivery?: TokenDelivery
   allowedOrigin?: string
+  trustProxy?: boolean
   notifications?: NotificationSink
   wake?: WakeSink
   /**
@@ -33,6 +34,14 @@ export interface RelayServerOptions {
    * Optional durable audit log. When omitted, events are silently dropped via NullAuditLog.
    */
   auditLog?: AuditLog
+}
+
+export interface AsyncRelayStore {
+  put(value: unknown): Promise<import('@mindedge/contracts').EncryptedEnvelope>
+  listForRecipient(recipientEndpointId: string): Promise<import('@mindedge/contracts').EncryptedEnvelope[]>
+  deleteForRecipient(recipientEndpointId: string, messageId: string): Promise<boolean>
+  purgeExpired(): Promise<number>
+  size(): Promise<number>
 }
 
 /** Synchronous authenticator (in-memory EndpointAuthenticator). */
@@ -79,13 +88,14 @@ export function createRelayServer(options: RelayServerOptions): Server {
       return
     }
     if (request.method === 'GET' && request.url === '/health') {
-      const queueDepth = options.store.size
+      const queueDepth = typeof options.store.size === 'function'
+        ? await options.store.size() : options.store.size
       writeJson(response, 200, { status: 'ok', queue_depth: queueDepth })
       return
     }
 
     const path = new URL(request.url ?? '/', 'http://relay.local').pathname
-    const clientIp = extractClientIp(request)
+    const clientIp = extractClientIp(request, options.trustProxy)
     const anonymous = anonymiseIp(clientIp)
 
     const sensitive = path === '/v1/sessions' || path.startsWith('/v1/recovery') || path.startsWith('/v1/accounts')
@@ -99,7 +109,7 @@ export function createRelayServer(options: RelayServerOptions): Server {
 
     if (!allowed) {
       response.setHeader('retry-after', String(Math.ceil(windowMs / 1000)))
-      void audit.record({
+      await audit.record({
         event_type: 'rate_limit_hit',
         actor_type: 'ip',
         actor_id: anonymous,
@@ -116,7 +126,7 @@ export function createRelayServer(options: RelayServerOptions): Server {
       // Authenticator may be sync or async — await handles both.
       const endpointId = await options.authenticator.authenticate(request.headers.authorization)
       if (!endpointId) {
-        void audit.record({
+        await audit.record({
           event_type: 'auth_failed',
           actor_type: 'ip',
           client_ip: anonymous,
@@ -131,7 +141,7 @@ export function createRelayServer(options: RelayServerOptions): Server {
       else if (error instanceof AccountConflictError) writeJson(response, 409, { error: 'account_exists' })
       else if (error instanceof EmailNotVerifiedError) writeJson(response, 403, { error: 'email_not_verified' })
       else if (error instanceof AuthenticationError) {
-        void audit.record({
+        await audit.record({
           event_type: 'login_failed',
           actor_type: 'ip',
           client_ip: anonymous,
@@ -188,21 +198,21 @@ async function routePublic(
     const email = requireString(body.email)
     const registered = await accounts.register(email, requireString(body.password))
     await tokenDelivery?.sendVerification(email, registered.verificationToken)
-    void audit.record({ event_type: 'account_registered', actor_type: 'ip', client_ip: anonymous })
+    await audit.record({ event_type: 'account_registered', actor_type: 'ip', client_ip: anonymous })
     writeJson(response, 201, { account_id: registered.accountId, verification_required: true })
     return true
   }
   if (request.method === 'POST' && path === '/v1/accounts/verify' && accounts) {
     const body = requireRecord(await readJsonBody(request))
-    accounts.verifyEmail(requireString(body.token))
-    void audit.record({ event_type: 'email_verified', actor_type: 'ip', client_ip: anonymous })
+    await accounts.verifyEmail(requireString(body.token))
+    await audit.record({ event_type: 'email_verified', actor_type: 'ip', client_ip: anonymous })
     response.writeHead(204).end()
     return true
   }
   if (request.method === 'POST' && path === '/v1/sessions' && accounts) {
     const body = requireRecord(await readJsonBody(request))
     const session = await accounts.login(requireString(body.email), requireString(body.password))
-    void audit.record({
+    await audit.record({
       event_type: 'login_success',
       actor_type: 'account',
       actor_id: session.accountId,
@@ -218,23 +228,24 @@ async function routePublic(
   if (request.method === 'POST' && path === '/v1/recovery' && accounts) {
     const body = requireRecord(await readJsonBody(request))
     const email = requireString(body.email)
-    const token = accounts.requestRecovery(email)
+    const token = await accounts.requestRecovery(email)
     if (token) await tokenDelivery?.sendRecovery(email, token)
-    void audit.record({ event_type: 'recovery_requested', actor_type: 'ip', client_ip: anonymous })
+    await audit.record({ event_type: 'recovery_requested', actor_type: 'ip', client_ip: anonymous })
     writeJson(response, 202, { accepted: true })
     return true
   }
   if (request.method === 'POST' && path === '/v1/recovery/complete' && accounts) {
     const body = requireRecord(await readJsonBody(request))
-    await accounts.recoverAccount(requireString(body.token), requireString(body.password))
-    void audit.record({ event_type: 'recovery_completed', actor_type: 'ip', client_ip: anonymous })
+    if (accounts instanceof AccountService) await accounts.recoverAccount(requireString(body.token), requireString(body.password))
+    else await accounts.completeRecovery(requireString(body.token), requireString(body.password))
+    await audit.record({ event_type: 'recovery_completed', actor_type: 'ip', client_ip: anonymous })
     response.writeHead(204).end()
     return true
   }
   if (request.method === 'POST' && path === '/v1/pairing/start' && pairing) {
     const body = requireRecord(await readJsonBody(request))
     const challenge = pairing.start(requireString(body.device_endpoint_id), requireString(body.device_name), requireString(body.device_public_key))
-    void audit.record({
+    await audit.record({
       event_type: 'pairing_initiated',
       actor_type: 'endpoint',
       actor_id: requireString(body.device_endpoint_id),
@@ -244,15 +255,15 @@ async function routePublic(
     return true
   }
   if (request.method === 'POST' && path === '/v1/pairing/claim' && pairing && accounts) {
-    const accountId = authenticateAccount(request, accounts)
+    const accountId = await authenticateAccount(request, accounts)
     const body = requireRecord(await readJsonBody(request))
-    writeJson(response, 200, pairing.claim(accountId, requireString(body.pairing_id), requireString(body.secret), requireString(body.client_public_key)))
+    writeJson(response, 200, await pairing.claim(accountId, requireString(body.pairing_id), requireString(body.secret), requireString(body.client_public_key)))
     return true
   }
   if (request.method === 'POST' && path === '/v1/pairing/device-confirm' && pairing) {
     const body = requireRecord(await readJsonBody(request))
-    const result = pairing.confirmOnDevice(requireString(body.pairing_id), requireString(body.secret))
-    void audit.record({
+    const result = await pairing.confirmOnDevice(requireString(body.pairing_id), requireString(body.secret))
+    await audit.record({
       event_type: 'pairing_device_confirmed',
       actor_type: 'ip',
       client_ip: anonymous,
@@ -262,10 +273,10 @@ async function routePublic(
     return true
   }
   if (request.method === 'POST' && path === '/v1/pairing/client-complete' && pairing && accounts) {
-    const accountId = authenticateAccount(request, accounts)
+    const accountId = await authenticateAccount(request, accounts)
     const body = requireRecord(await readJsonBody(request))
-    const result = pairing.completeForClient(accountId, requireString(body.pairing_id))
-    void audit.record({
+    const result = await pairing.completeForClient(accountId, requireString(body.pairing_id))
+    await audit.record({
       event_type: 'pairing_client_completed',
       actor_type: 'account',
       actor_id: accountId,
@@ -302,7 +313,7 @@ async function routeAuthenticated(
       return
     }
     const outcome = wake ? await wake.requestWake(targetEndpoint) : 'wake_unsupported'
-    void audit.record({
+    await audit.record({
       event_type: 'wake_requested',
       actor_type: 'endpoint',
       actor_id: endpointId,
@@ -318,7 +329,7 @@ async function routeAuthenticated(
       writeJson(response, 403, { error: 'sender_mismatch' })
       return
     }
-    const stored = store.put(value)
+    const stored = await store.put(value)
     if (stored.message_type_class === 'approval') {
       await notifications?.notify({ endpointId: stored.recipient_endpoint_id, kind: 'attention_required' })
     }
@@ -327,13 +338,13 @@ async function routeAuthenticated(
   }
 
   if (request.method === 'GET' && url.pathname === '/v1/messages') {
-    writeJson(response, 200, { messages: store.listForRecipient(endpointId) })
+    writeJson(response, 200, { messages: await store.listForRecipient(endpointId) })
     return
   }
 
   const deleteMatch = request.method === 'DELETE' && url.pathname.match(/^\/v1\/messages\/([A-Za-z0-9_-]{1,128})$/u)
   if (deleteMatch) {
-    const deleted = store.deleteForRecipient(endpointId, deleteMatch[1])
+    const deleted = await store.deleteForRecipient(endpointId, deleteMatch[1])
     response.writeHead(deleted ? 204 : 404).end()
     return
   }
@@ -353,7 +364,8 @@ async function routeAuthenticated(
  * IMPORTANT: Only enable proxy-header trust when the relay is running behind a
  * trusted reverse-proxy. For single-host deployments the socket address is authoritative.
  */
-function extractClientIp(request: IncomingMessage): string {
+function extractClientIp(request: IncomingMessage, trustProxy = false): string {
+  if (!trustProxy) return request.socket.remoteAddress ?? 'unknown'
   // X-Forwarded-For may be a comma-separated list; take the leftmost (client) entry.
   const xff = request.headers['x-forwarded-for']
   if (typeof xff === 'string') {
@@ -429,9 +441,9 @@ function requireString(value: unknown): string {
   return value
 }
 
-function authenticateAccount(request: IncomingMessage, accounts: AccountService): string {
+async function authenticateAccount(request: IncomingMessage, accounts: AccountService | PostgresAccountStore): Promise<string> {
   const token = request.headers.authorization?.match(/^Bearer ([A-Za-z0-9._~-]+)$/u)?.[1]
-  const accountId = token ? accounts.authenticateSession(token) : null
+  const accountId = token ? await accounts.authenticateSession(token) : null
   if (!accountId) throw new AuthenticationError()
   return accountId
 }
