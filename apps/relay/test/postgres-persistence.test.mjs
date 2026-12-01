@@ -6,6 +6,7 @@ import {
   PostgresRelayStore,
   PostgresAccountStore,
   PostgresAuthenticatorStore,
+  withTransaction,
 } from '../dist/postgres/index.js'
 import { RelayPolicyError, RelayReplayError, RelayValidationError } from '../dist/relay-store.js'
 import { AuthenticationError, EmailNotVerifiedError } from '../dist/account-service.js'
@@ -19,6 +20,8 @@ class MockPostgresDatabase {
   constructor() {
     this.#reset()
   }
+
+  async connect() { return { query: (text, values) => this.query(text, values), release() {} } }
 
   #reset() {
     this.tables = new Map([
@@ -324,6 +327,25 @@ class MockPostgresDatabase {
     throw new Error(`Unhandled SQL in MockPostgresDatabase: ${trimmed}`)
   }
 }
+
+test('transaction uses one checked-out connection and rolls back before release', async () => {
+  const calls = []
+  const pool = {
+    async query() { throw new Error('pool query must not run inside transaction') },
+    async connect() {
+      calls.push('connect')
+      return {
+        async query(sql) { calls.push(sql); return { rows: [], rowCount: 0 } },
+        release() { calls.push('release') },
+      }
+    },
+  }
+  await assert.rejects(withTransaction(pool, async (client) => {
+    await client.query('UPDATE accounts SET verified = TRUE')
+    throw new Error('failure')
+  }), /failure/)
+  assert.deepEqual(calls, ['connect', 'BEGIN', 'UPDATE accounts SET verified = TRUE', 'ROLLBACK', 'release'])
+})
 
 test('runMigrations executes pending SQL migrations and is idempotent', async () => {
   const db = new MockPostgresDatabase()

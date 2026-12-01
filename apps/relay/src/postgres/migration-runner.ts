@@ -1,8 +1,8 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import type { DatabaseClient } from './db.js'
+import { withTransaction, type DatabasePool } from './db.js'
 
-export async function runMigrations(db: DatabaseClient, migrationsDir: string): Promise<string[]> {
+export async function runMigrations(db: DatabasePool, migrationsDir: string): Promise<string[]> {
   await db.query(`
     CREATE TABLE IF NOT EXISTS schema_migrations (
       version VARCHAR(64) PRIMARY KEY,
@@ -23,14 +23,13 @@ export async function runMigrations(db: DatabaseClient, migrationsDir: string): 
   for (const file of files) {
     if (!applied.has(file)) {
       const sql = readFileSync(join(migrationsDir, file), 'utf8')
-      await db.query('BEGIN')
       try {
-        await db.query(sql)
-        await db.query('INSERT INTO schema_migrations (version) VALUES ($1);', [file])
-        await db.query('COMMIT')
+        await withTransaction(db, async (client) => {
+          await client.query(sql)
+          await client.query('INSERT INTO schema_migrations (version) VALUES ($1);', [file])
+        })
         executed.push(file)
       } catch (err) {
-        await db.query('ROLLBACK')
         throw new Error(`Migration ${file} failed: ${(err as Error).message}`)
       }
     }

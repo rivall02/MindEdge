@@ -5,7 +5,7 @@ import {
   EmailNotVerifiedError,
   type AccountClock,
 } from '../account-service.js'
-import type { DatabaseClient } from './db.js'
+import { withTransaction, type DatabasePool } from './db.js'
 
 const sessionLifetimeMs = 12 * 60 * 60 * 1000
 const verificationLifetimeMs = 30 * 60 * 1000
@@ -14,10 +14,10 @@ const recoveryLifetimeMs = 15 * 60 * 1000
 const systemClock: AccountClock = { now: () => new Date() }
 
 export class PostgresAccountStore {
-  readonly #db: DatabaseClient
+  readonly #db: DatabasePool
   readonly #clock: AccountClock
 
-  constructor(db: DatabaseClient, clock: RelayAccountClock = systemClock) {
+  constructor(db: DatabasePool, clock: RelayAccountClock = systemClock) {
     this.#db = db
     this.#clock = clock
   }
@@ -38,32 +38,26 @@ export class PostgresAccountStore {
     const verificationToken = createToken()
     const expiresAt = new Date(this.#clock.now().getTime() + verificationLifetimeMs).toISOString()
 
-    await this.#db.query('BEGIN')
-    try {
-      await this.#db.query(
+    await withTransaction(this.#db, async (client) => {
+      await client.query(
         `INSERT INTO accounts (account_id, email, password_salt, password_hash, verified, security_version, created_at, updated_at)
          VALUES ($1, $2, $3, $4, FALSE, 1, NOW(), NOW());`,
         [accountId, normalizedEmail, salt.toString('base64url'), passwordHash.toString('base64url')]
       )
-      await this.#db.query(
+      await client.query(
         `INSERT INTO account_tokens (token, token_type, account_id, security_version, expires_at, created_at)
          VALUES ($1, 'verification', $2, 1, $3, NOW());`,
         [verificationToken, accountId, expiresAt]
       )
-      await this.#db.query('COMMIT')
-    } catch (err) {
-      await this.#db.query('ROLLBACK')
-      throw err
-    }
+    })
 
     return { accountId, verificationToken }
   }
 
   async verifyEmail(token: string): Promise<void> {
     const nowIso = this.#clock.now().toISOString()
-    await this.#db.query('BEGIN')
-    try {
-      const res = await this.#db.query<{ account_id: string; security_version: number }>(
+    await withTransaction(this.#db, async (client) => {
+      const res = await client.query<{ account_id: string; security_version: number }>(
         `SELECT account_id, security_version FROM account_tokens
          WHERE token = $1 AND token_type = 'verification' AND expires_at > $2;`,
         [token, nowIso]
@@ -71,7 +65,7 @@ export class PostgresAccountStore {
       if (res.rows.length === 0) throw new AuthenticationError()
       const { account_id, security_version } = res.rows[0]
 
-      const accRes = await this.#db.query<{ security_version: number }>(
+      const accRes = await client.query<{ security_version: number }>(
         'SELECT security_version FROM accounts WHERE account_id = $1;',
         [account_id]
       )
@@ -79,16 +73,12 @@ export class PostgresAccountStore {
         throw new AuthenticationError()
       }
 
-      await this.#db.query(
+      await client.query(
         'UPDATE accounts SET verified = TRUE, updated_at = NOW() WHERE account_id = $1;',
         [account_id]
       )
-      await this.#db.query('DELETE FROM account_tokens WHERE token = $1;', [token])
-      await this.#db.query('COMMIT')
-    } catch (err) {
-      await this.#db.query('ROLLBACK')
-      throw err
-    }
+      await client.query('DELETE FROM account_tokens WHERE token = $1;', [token])
+    })
   }
 
   async login(email: string, password: string): Promise<{ accountId: string; sessionToken: string; expiresAt: string }> {
@@ -162,9 +152,8 @@ export class PostgresAccountStore {
     assertPassword(newPassword)
     const nowIso = this.#clock.now().toISOString()
 
-    await this.#db.query('BEGIN')
-    try {
-      const tokenRes = await this.#db.query<{ account_id: string; security_version: number }>(
+    return withTransaction(this.#db, async (client) => {
+      const tokenRes = await client.query<{ account_id: string; security_version: number }>(
         `SELECT account_id, security_version FROM account_tokens
          WHERE token = $1 AND token_type = 'recovery' AND expires_at > $2;`,
         [token, nowIso]
@@ -172,7 +161,7 @@ export class PostgresAccountStore {
       if (tokenRes.rows.length === 0) throw new AuthenticationError()
       const { account_id, security_version } = tokenRes.rows[0]
 
-      const accRes = await this.#db.query<{ security_version: number }>(
+      const accRes = await client.query<{ security_version: number }>(
         'SELECT security_version FROM accounts WHERE account_id = $1;',
         [account_id]
       )
@@ -186,7 +175,7 @@ export class PostgresAccountStore {
 
       // Transactional revocation:
       // 1. Update password and bump security_version
-      await this.#db.query(
+      await client.query(
         `UPDATE accounts
          SET password_salt = $1, password_hash = $2, security_version = $3, updated_at = NOW()
          WHERE account_id = $4;`,
@@ -194,25 +183,21 @@ export class PostgresAccountStore {
       )
 
       // 2. Revoke all active sessions
-      await this.#db.query('DELETE FROM account_sessions WHERE account_id = $1;', [account_id])
+      await client.query('DELETE FROM account_sessions WHERE account_id = $1;', [account_id])
 
       // 3. Invalidate all existing tokens
-      await this.#db.query('DELETE FROM account_tokens WHERE account_id = $1;', [account_id])
+      await client.query('DELETE FROM account_tokens WHERE account_id = $1;', [account_id])
 
       // 4. Revoke all paired endpoints under this account
-      await this.#db.query(
+      await client.query(
         `UPDATE endpoint_credentials
          SET revoked = TRUE, revoked_at = NOW()
          WHERE account_id = $1;`,
         [account_id]
       )
 
-      await this.#db.query('COMMIT')
       return { accountId: account_id }
-    } catch (err) {
-      await this.#db.query('ROLLBACK')
-      throw err
-    }
+    })
   }
 
   async isVerified(accountId: string): Promise<boolean> {

@@ -21,6 +21,23 @@ export interface PoolClientWithRelease extends DatabaseClient {
   release(): void
 }
 
+export async function withTransaction<T>(db: DatabasePool, work: (client: DatabaseClient) => Promise<T>): Promise<T> {
+  const client = await db.connect()
+  try {
+    await client.query('BEGIN')
+    try {
+      const result = await work(client)
+      await client.query('COMMIT')
+      return result
+    } catch (error) {
+      await client.query('ROLLBACK')
+      throw error
+    }
+  } finally {
+    client.release()
+  }
+}
+
 export function createDatabasePool(connectionString: string): DatabasePool {
   const pool = new Pool({ connectionString })
   return {
