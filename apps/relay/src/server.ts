@@ -80,6 +80,16 @@ export interface WakeSink {
 export function createRelayServer(options: RelayServerOptions): Server {
   const syncLimiter = new FixedWindowRateLimiter()
   const audit: AuditLog = options.auditLog ?? new NullAuditLog()
+  async function enforceQuota(scopeKey: string, limit: number, windowMs: number, actorType: 'ip' | 'account' | 'endpoint', actorId: string, response: ServerResponse, path: string): Promise<boolean> {
+    const allowed = options.rateLimiter
+      ? await options.rateLimiter.take(scopeKey, limit, windowMs)
+      : syncLimiter.take(scopeKey, limit, windowMs)
+    if (allowed) return true
+    response.setHeader('retry-after', String(Math.ceil(windowMs / 1000)))
+    await audit.record({ event_type: 'rate_limit_hit', actor_type: actorType, actor_id: actorId, details: { path, limit } })
+    writeJson(response, 429, { error: 'rate_limited' })
+    return false
+  }
 
   return createServer(async (request, response) => {
     applyHeaders(response, options.allowedOrigin)
@@ -103,25 +113,9 @@ export function createRelayServer(options: RelayServerOptions): Server {
     const windowMs = sensitive ? 15 * 60_000 : 60_000
     const scopeKey = `${anonymous}:${path}`
 
-    const allowed = options.rateLimiter
-      ? await options.rateLimiter.take(scopeKey, limit, windowMs)
-      : syncLimiter.take(scopeKey, limit, windowMs)
-
-    if (!allowed) {
-      response.setHeader('retry-after', String(Math.ceil(windowMs / 1000)))
-      await audit.record({
-        event_type: 'rate_limit_hit',
-        actor_type: 'ip',
-        actor_id: anonymous,
-        client_ip: anonymous,
-        details: { path, limit },
-      })
-      writeJson(response, 429, { error: 'rate_limited' })
-      return
-    }
-
     try {
-      if (await routePublic(request, response, options, clientIp, audit)) return
+      if (!await enforceQuota(scopeKey, limit, windowMs, 'ip', anonymous, response, path)) return
+      if (await routePublic(request, response, options, clientIp, audit, enforceQuota)) return
 
       // Authenticator may be sync or async — await handles both.
       const endpointId = await options.authenticator.authenticate(request.headers.authorization)
@@ -135,6 +129,7 @@ export function createRelayServer(options: RelayServerOptions): Server {
         writeJson(response, 401, { error: 'unauthorized' })
         return
       }
+      if (!await enforceQuota(`endpoint:${endpointId}`, 600, 60_000, 'endpoint', endpointId, response, path)) return
       await routeAuthenticated(request, response, endpointId, options, audit, anonymous)
     } catch (error) {
       if (error instanceof RequestBodyError) writeJson(response, error.statusCode, { error: error.code })
@@ -188,6 +183,7 @@ async function routePublic(
   options: RelayServerOptions,
   clientIp: string,
   audit: AuditLog,
+  enforceQuota: (scopeKey: string, limit: number, windowMs: number, actorType: 'ip' | 'account' | 'endpoint', actorId: string, response: ServerResponse, path: string) => Promise<boolean>,
 ): Promise<boolean> {
   const path = new URL(request.url ?? '/', 'http://relay.local').pathname
   const anonymous = anonymiseIp(clientIp)
@@ -212,6 +208,7 @@ async function routePublic(
   if (request.method === 'POST' && path === '/v1/sessions' && accounts) {
     const body = requireRecord(await readJsonBody(request))
     const session = await accounts.login(requireString(body.email), requireString(body.password))
+    if (!await enforceQuota(`account:${session.accountId}`, 120, 15 * 60_000, 'account', session.accountId, response, path)) return true
     await audit.record({
       event_type: 'login_success',
       actor_type: 'account',
@@ -236,9 +233,11 @@ async function routePublic(
   }
   if (request.method === 'POST' && path === '/v1/recovery/complete' && accounts) {
     const body = requireRecord(await readJsonBody(request))
-    if (accounts instanceof AccountService) await accounts.recoverAccount(requireString(body.token), requireString(body.password))
-    else await accounts.completeRecovery(requireString(body.token), requireString(body.password))
+    const accountId = accounts instanceof AccountService
+      ? await accounts.recoverAccount(requireString(body.token), requireString(body.password))
+      : (await accounts.completeRecovery(requireString(body.token), requireString(body.password))).accountId
     await audit.record({ event_type: 'recovery_completed', actor_type: 'ip', client_ip: anonymous })
+    await audit.record({ event_type: 'endpoint_revoked', actor_type: 'account', actor_id: accountId, client_ip: anonymous, details: { reason: 'account_recovery' } })
     response.writeHead(204).end()
     return true
   }
@@ -256,8 +255,11 @@ async function routePublic(
   }
   if (request.method === 'POST' && path === '/v1/pairing/claim' && pairing && accounts) {
     const accountId = await authenticateAccount(request, accounts)
+    if (!await enforceQuota(`account:${accountId}`, 120, 15 * 60_000, 'account', accountId, response, path)) return true
     const body = requireRecord(await readJsonBody(request))
-    writeJson(response, 200, await pairing.claim(accountId, requireString(body.pairing_id), requireString(body.secret), requireString(body.client_public_key)))
+    const claim = await pairing.claim(accountId, requireString(body.pairing_id), requireString(body.secret), requireString(body.client_public_key))
+    await audit.record({ event_type: 'pairing_confirmed', actor_type: 'account', actor_id: accountId, client_ip: anonymous })
+    writeJson(response, 200, claim)
     return true
   }
   if (request.method === 'POST' && path === '/v1/pairing/device-confirm' && pairing) {
@@ -274,6 +276,7 @@ async function routePublic(
   }
   if (request.method === 'POST' && path === '/v1/pairing/client-complete' && pairing && accounts) {
     const accountId = await authenticateAccount(request, accounts)
+    if (!await enforceQuota(`account:${accountId}`, 120, 15 * 60_000, 'account', accountId, response, path)) return true
     const body = requireRecord(await readJsonBody(request))
     const result = await pairing.completeForClient(accountId, requireString(body.pairing_id))
     await audit.record({
@@ -330,6 +333,9 @@ async function routeAuthenticated(
       return
     }
     const stored = await store.put(value)
+    if (stored.message_type_class === 'instruction' || stored.message_type_class === 'approval') {
+      await audit.record({ event_type: 'control_action', actor_type: 'endpoint', actor_id: endpointId, client_ip: anonymousIp, details: { message_class: stored.message_type_class, recipient_endpoint_id: stored.recipient_endpoint_id } })
+    }
     if (stored.message_type_class === 'approval') {
       await notifications?.notify({ endpointId: stored.recipient_endpoint_id, kind: 'attention_required' })
     }

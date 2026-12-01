@@ -8,6 +8,7 @@ import {
   InMemoryRelayStore,
   PairingService,
 } from '../dist/index.js'
+import { InMemoryAuditLog } from '../dist/audit-log.js'
 
 const senderToken = 'sender_token_0123456789abcdef'
 const recipientToken = 'recipient_token_0123456789abcdef'
@@ -53,6 +54,23 @@ test('authenticates sender, routes to recipient, and supports recipient deletion
     })
     assert.equal(deleted.status, 204)
   })
+})
+
+test('applies endpoint quota and audits encrypted control metadata', async () => {
+  const audit = new InMemoryAuditLog()
+  const scopes = []
+  const limiter = { async take(scope) { scopes.push(scope); return true } }
+  await withServer(async (baseUrl) => {
+    const response = await fetch(`${baseUrl}/v1/messages`, {
+      method: 'POST',
+      headers: { authorization: `Bearer ${senderToken}`, 'content-type': 'application/json' },
+      body: JSON.stringify(envelope({ message_id: 'message_control_01', message_type_class: 'instruction', expires_at: '2026-11-30T04:40:00.000Z' })),
+    })
+    assert.equal(response.status, 202)
+    assert.ok(scopes.includes('endpoint:device_laptop'))
+    assert.deepEqual(audit.events.filter((event) => event.event_type === 'control_action').map((event) => event.details),
+      [{ message_class: 'instruction', recipient_endpoint_id: 'pwa_phone' }])
+  }, { auditLog: audit, rateLimiter: limiter })
 })
 
 test('completes account verification and distributes pairing credentials to each endpoint', async () => {
