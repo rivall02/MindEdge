@@ -64,10 +64,10 @@ describe('sanitiseDetails', () => {
 // Helpers for HTTP server tests
 // ---------------------------------------------------------------------------
 
-function makeServer(auditLog) {
+function makeServer(auditLog, extraOptions = {}) {
   const store = new InMemoryRelayStore()
   const authenticator = new EndpointAuthenticator()
-  return createRelayServer({ store, authenticator, auditLog })
+  return createRelayServer({ store, authenticator, auditLog, ...extraOptions })
 }
 
 function listenOnFreePort(server) {
@@ -107,7 +107,8 @@ function makeRequest(port, method, path, body = null, extraHeaders = {}) {
 describe('server audit log integration', () => {
   it('records rate_limit_hit when over limit', async () => {
     const audit = new InMemoryAuditLog()
-    const server = makeServer(audit)
+    const operatorEvents = []
+    const server = makeServer(audit, { operationalAlerts: { notify(alert) { operatorEvents.push(alert) } } })
     const port = await listenOnFreePort(server)
 
     // Make 12 requests to /v1/sessions (limit = 10 per 15 min)
@@ -121,6 +122,8 @@ describe('server audit log integration', () => {
     const rateLimitEvents = audit.events.filter(e => e.event_type === 'rate_limit_hit')
     assert.ok(rateLimitEvents.length >= 1, 'Expected at least one rate_limit_hit audit event')
     assert.equal(rateLimitEvents[0].actor_type, 'ip')
+    assert.ok(operatorEvents.some((event) => event.kind === 'abuse_detected' && event.scope === 'ip' && event.path === '/v1/sessions'))
+    assert.equal(operatorEvents.some((event) => 'actor_id' in event || 'client_ip' in event), false)
 
     await new Promise(resolve => server.close(resolve))
   })

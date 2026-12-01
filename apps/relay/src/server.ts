@@ -4,6 +4,7 @@ import { type RelayStore, RelayPolicyError, RelayReplayError, RelayValidationErr
 import { PairingError, PairingPendingError, PairingService } from './pairing-service.js'
 import { type AuditLog, NullAuditLog } from './audit-log.js'
 import { PostgresAccountStore } from './postgres/postgres-account-store.js'
+import { deliverOperationalAlert, type OperationalAlertSink } from './operational-monitor.js'
 
 const maximumBodyBytes = 256 * 1024
 
@@ -34,6 +35,8 @@ export interface RelayServerOptions {
    * Optional durable audit log. When omitted, events are silently dropped via NullAuditLog.
    */
   auditLog?: AuditLog
+  /** Metadata-only operator alerts. Delivery failure never blocks relay traffic. */
+  operationalAlerts?: OperationalAlertSink
 }
 
 export interface AsyncRelayStore {
@@ -87,6 +90,7 @@ export function createRelayServer(options: RelayServerOptions): Server {
     if (allowed) return true
     response.setHeader('retry-after', String(Math.ceil(windowMs / 1000)))
     await audit.record({ event_type: 'rate_limit_hit', actor_type: actorType, actor_id: actorId, details: { path, limit } })
+    await deliverOperationalAlert(options.operationalAlerts, { kind: 'abuse_detected', scope: actorType, path })
     writeJson(response, 429, { error: 'rate_limited' })
     return false
   }

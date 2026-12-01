@@ -9,6 +9,7 @@ import { PersistentRelayStore } from './persistent-relay-store.js'
 import { createRelayServer, type TokenDelivery, type RelayServerOptions } from './server.js'
 import { GenericWebhookNotificationSink } from './notification-sink.js'
 import { WebhookWakeSink } from './wake-sink.js'
+import { RelayOperationalMonitor, WebhookOperationalAlertSink } from './operational-monitor.js'
 import {
   createDatabasePool,
   runMigrations,
@@ -58,6 +59,9 @@ const notifications = process.env.MINDEDGE_NOTIFICATION_WEBHOOK
 const wake = process.env.MINDEDGE_WAKE_WEBHOOK
   ? new WebhookWakeSink(process.env.MINDEDGE_WAKE_WEBHOOK, process.env.MINDEDGE_WAKE_TOKEN)
   : undefined
+const operationalAlerts = process.env.MINDEDGE_OPERATOR_ALERT_WEBHOOK
+  ? new WebhookOperationalAlertSink(process.env.MINDEDGE_OPERATOR_ALERT_WEBHOOK, process.env.MINDEDGE_OPERATOR_ALERT_TOKEN)
+  : undefined
 
 const server = createRelayServer({
   store,
@@ -69,15 +73,38 @@ const server = createRelayServer({
   wake,
   rateLimiter,
   auditLog,
+  operationalAlerts,
   trustProxy: process.env.MINDEDGE_TRUST_PROXY === 'true',
   allowedOrigin: process.env.MINDEDGE_ALLOWED_ORIGIN,
 })
 const port = Number(process.env.PORT ?? 8787)
 const host = process.env.HOST ?? '127.0.0.1'
-server.listen(port, host, () => console.log(`MindEdge relay listening on http://${host}:${port}`))
+const monitor = operationalAlerts
+  ? new RelayOperationalMonitor(store, operationalAlerts, rateLimiter instanceof PostgresRateLimiter ? rateLimiter : undefined)
+  : undefined
+const monitorIntervalMs = parseMonitorInterval(process.env.MINDEDGE_OPERATOR_HEALTH_INTERVAL_MS)
+let monitorTimer: NodeJS.Timeout | undefined
+server.listen(port, host, () => {
+  console.log(`MindEdge relay listening on http://${host}:${port}`)
+  if (monitor) {
+    void monitor.sample()
+    monitorTimer = setInterval(() => void monitor.sample(), monitorIntervalMs)
+    monitorTimer.unref()
+  }
+})
 
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
-  process.on(signal, () => server.close(() => process.exit(0)))
+  process.on(signal, () => {
+    if (monitorTimer) clearInterval(monitorTimer)
+    server.close(() => process.exit(0))
+  })
+}
+
+function parseMonitorInterval(value: string | undefined): number {
+  if (!value) return 5 * 60_000
+  const parsed = Number(value)
+  if (!Number.isFinite(parsed) || parsed < 10_000) throw new Error('MINDEDGE_OPERATOR_HEALTH_INTERVAL_MS must be at least 10000.')
+  return parsed
 }
 
 function createTokenDelivery(directory: string): TokenDelivery {

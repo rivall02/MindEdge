@@ -24,6 +24,8 @@ These are the remaining implementation and validation gaps after the current ver
 
 ## P0 — Add durable abuse controls, audit trail, and security observability
 
+**Status:** Closed as GitHub issue #3 after durable proxy-aware quotas, metadata-only security auditing, control-action auditing, and best-effort operator health/queue/purge/abuse alerts were implemented and tested.
+
 **Problem:** Rate limiting is an in-memory fixed window and security events have no durable audit surface.
 
 **Acceptance criteria:**
@@ -159,6 +161,8 @@ Berikut celah implementasi dan validasi yang tersisa setelah alur vertikal saat 
 - Relay tetap tidak dapat menyimpan payload plaintext.
 
 ## P0 — Kontrol penyalahgunaan persisten, jejak audit, dan observabilitas keamanan
+
+**Status:** Ditutup sebagai issue GitHub #3 setelah kuota persisten sadar proxy, audit keamanan tanpa konten sensitif, audit tindakan kontrol, serta peringatan operator untuk kesehatan/antrean/pembersihan/penyalahgunaan diterapkan dan diuji.
 
 **Masalah:** Pembatasan permintaan semula memakai jendela tetap dalam memori dan peristiwa keamanan tidak memiliki permukaan audit persisten.
 
