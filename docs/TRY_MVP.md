@@ -87,7 +87,7 @@ dotnet $connector send-report my-project
 dotnet $connector run
 ```
 
-Keep `run` open in terminal 3. The PWA will show the adapter on its next report. Ordinary instructions are available; sensitive start/stop controls depend on a platform WebAuthn biometric or PIN. The current WebAuthn step-up is experimental and has not had independent security review. Use only the supplied test agent, not an unattended real coding agent.
+Keep `run` open in terminal 3. The PWA will show the adapter on its next report. Enter a bounded test task under **Start a test agent**, then click **Approve and start**. Starting a process, including through the legacy `send_instruction` capability, requires biometric/PIN approval. Sending follow-up text to an already running agent is not implemented. The current WebAuthn step-up is experimental and has not had independent security review. Use only the supplied test agent, not an unattended real coding agent.
 
 ## Known limits
 
@@ -190,7 +190,7 @@ dotnet $connector send-report my-project
 dotnet $connector run
 ```
 
-Biarkan `run` terbuka di terminal 3. Adapter akan muncul di PWA setelah laporan berikutnya. Instruksi biasa tersedia; kontrol mulai/berhenti yang sensitif memerlukan biometrik atau PIN melalui WebAuthn. Mekanisme WebAuthn saat ini masih eksperimental dan belum diaudit secara independen. Gunakan hanya agent uji yang disediakan, bukan agent coding sungguhan tanpa pengawasan.
+Biarkan `run` terbuka di terminal 3. Adapter akan muncul di PWA setelah laporan berikutnya. Tulis tugas uji yang terbatas di bagian **Start a test agent**, lalu klik **Approve and start**. Memulai proses, termasuk melalui kemampuan lama `send_instruction`, memerlukan persetujuan biometrik/PIN. Mengirim instruksi lanjutan ke agent yang sudah berjalan belum diimplementasikan. Mekanisme WebAuthn saat ini masih eksperimental dan belum diaudit secara independen. Gunakan hanya agent uji yang disediakan, bukan agent coding sungguhan tanpa pengawasan.
 
 ## Batasan saat ini
 

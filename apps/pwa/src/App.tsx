@@ -220,33 +220,10 @@ export default function App() {
   }
 
   const report = reports[0]
-  const sendInstruction = async (event: FormEvent) => {
+  const startWithInstruction = async (event: FormEvent) => {
     event.preventDefault()
     if (!pairedEndpoint || !report || !instructionText.trim()) return
-    setInstructionState('Sending encrypted instruction…')
-    const client = new RelayClient({
-      baseUrl: pairedEndpoint.relayUrl,
-      endpointToken: pairedEndpoint.clientToken,
-      endpointId: pairedEndpoint.clientEndpointId,
-      deviceEndpointId: pairedEndpoint.deviceEndpointId,
-      envelopeKey: pairedEndpoint.envelopeKey,
-    })
-    const now = new Date()
-    try {
-      await client.sendInstruction({
-        contract_kind: 'instruction', protocol_version: '1.0',
-        instruction_id: `instruction_${crypto.randomUUID().replaceAll('-', '')}`,
-        account_id: report.account_id, device_id: report.device_id, project_id: report.project_id,
-        agent_id: report.agent_id, task_id: report.task_id, adapter_id: report.adapter_id,
-        instruction_text: instructionText.trim(), requested_capabilities: ['send_instruction'], risk_level: 'medium',
-        idempotency_key: crypto.randomUUID().replaceAll('-', ''), created_at: now.toISOString(),
-        expires_at: new Date(now.getTime() + 5 * 60_000).toISOString(),
-      })
-      setInstructionText('')
-      setInstructionState('Delivered to the encrypted device inbox')
-    } catch (error) {
-      setInstructionState(error instanceof RelayClientError ? error.message : 'Instruction delivery failed')
-    }
+    await sendSensitiveAction('start_task', instructionText.trim())
   }
 
   const sendSensitiveAction = async (capability: CapabilityName, actionText: string) => {
@@ -397,11 +374,11 @@ export default function App() {
 
             <section className="glass-card instruction-card reveal">
               <GlassReflection />
-              <div className="section-heading"><h2>Send instruction</h2><span>Encrypted · expires in 5 minutes</span></div>
-              <form onSubmit={sendInstruction}>
-                <label className="sr-only" htmlFor="instruction">Instruction for the selected agent</label>
-                <textarea id="instruction" value={instructionText} onChange={(event) => setInstructionText(event.target.value)} placeholder="Describe the next bounded task" disabled={!report || relayState !== 'live'} />
-                <button className="primary-button" type="submit" disabled={!instructionText.trim() || !report || relayState !== 'live'}><Send aria-hidden="true" />Send</button>
+              <div className="section-heading"><h2>Start a test agent</h2><span>PIN or biometric approval required</span></div>
+              <form onSubmit={startWithInstruction}>
+                <label className="sr-only" htmlFor="instruction">Task for the test agent</label>
+                <textarea id="instruction" value={instructionText} onChange={(event) => setInstructionText(event.target.value)} placeholder="Describe one bounded test task" disabled={!report || relayState !== 'live'} />
+                <button className="primary-button" type="submit" disabled={!instructionText.trim() || !report || relayState !== 'live'}><Send aria-hidden="true" />Approve and start</button>
               </form>
               {instructionState && <p className="delivery-state" role="status">{instructionState}</p>}
             </section>

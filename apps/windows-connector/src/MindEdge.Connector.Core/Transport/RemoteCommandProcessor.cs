@@ -64,7 +64,7 @@ public sealed class RemoteCommandProcessor(
         var capability = instruction.RequestedCapabilities.SingleOrDefault()
             ?? throw new InvalidOperationException("Exactly one command capability is required.");
         var sensitive = instruction.RiskLevel is "high" or "critical" || capability is
-            "start_task" or "pause_task" or "resume_task" or "safe_stop" or "force_stop_fallback";
+            "send_instruction" or "start_task" or "pause_task" or "resume_task" or "safe_stop" or "force_stop_fallback";
         if (sensitive && !await ledger.HasApprovalAsync(instruction.InstructionId, instruction.AccountId, cancellationToken))
             return Result(instruction, "requires_approval", "A valid biometric/PIN approval is required.", null);
 

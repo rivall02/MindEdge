@@ -58,18 +58,32 @@ try {
 
   const taskId = 'task_e2e_process'
   const idempotencyKey = 'idempotency_e2e_000000000001'
-  console.log('E2E: instruction')
+  console.log('E2E: agent start approval boundary')
   await sendInstruction({
-    instructionId: 'instruction_e2e_start', taskId, capability: 'send_instruction', text: '120',
-    risk: 'medium', idempotencyKey,
+    instructionId: 'instruction_e2e_unapproved', taskId, capability: 'send_instruction', text: '120',
+    risk: 'medium', idempotencyKey: 'idempotency_e2e_unapproved_00001',
+  }, completion, claim, login, envelopeKey)
+  const unapprovedResult = await connector('poll-once')
+  assert.equal(unapprovedResult.some((result) => result.status === 'requires_approval'), true)
+  const startInstructionId = 'instruction_e2e_start'
+  const startExpiresAt = new Date(Date.now() + 5 * 60_000).toISOString()
+  await sendPayload({
+    contract_kind: 'approval_decision', protocol_version: '1.0', approval_id: 'approval_e2e_start',
+    action_id: startInstructionId, ...targetFields(claim, login, taskId),
+    decision: 'approved', step_up_method: 'biometric_or_pin',
+    decided_at: new Date().toISOString(), expires_at: startExpiresAt,
+  }, 'approval', completion, envelopeKey, startExpiresAt)
+  await sendInstruction({
+    instructionId: startInstructionId, taskId, capability: 'start_task', text: '120',
+    risk: 'high', idempotencyKey, expiresAt: startExpiresAt,
   }, completion, claim, login, envelopeKey)
   const startResult = await connector('poll-once')
   assert.equal(startResult.some((result) => result.status === 'executed' && result.process_id > 0), true)
 
   console.log('E2E: idempotency')
   await sendInstruction({
-    instructionId: 'instruction_e2e_duplicate', taskId, capability: 'send_instruction', text: '120',
-    risk: 'medium', idempotencyKey,
+    instructionId: 'instruction_e2e_duplicate', taskId, capability: 'start_task', text: '120',
+    risk: 'high', idempotencyKey,
   }, completion, claim, login, envelopeKey)
   const duplicateResult = await connector('poll-once')
   assert.equal(duplicateResult.some((result) => result.status === 'duplicate_ignored'), true)
