@@ -34,6 +34,8 @@ Keep this terminal open. Check `http://127.0.0.1:8787/health` for `{"status":"ok
 npm.cmd run dev --workspace @mindedge/pwa -- --host localhost
 ```
 
+The PWA now stops with a clear error if port 5173 is occupied. Stop the process using that port, then restart the PWA. If you are using an already running PWA on another port (for example 5174), restart the relay with `MINDEDGE_ALLOWED_ORIGIN` set to the exact PWA origin (for example `http://localhost:5174`). `localhost` and `127.0.0.1` are different browser origins. A mismatch can appear as “The relay could not be reached” even while `/health` works.
+
 Open `http://localhost:5173`. Leave the relay address at `http://127.0.0.1:8787` and create an account with a password of at least 12 characters. Read the last `verification` token from the outbox in terminal 3:
 
 ```powershell
@@ -128,6 +130,8 @@ Biarkan terminal ini terbuka. Buka `http://127.0.0.1:8787/health`; hasilnya beri
 ```powershell
 npm.cmd run dev --workspace @mindedge/pwa -- --host localhost
 ```
+
+Sekarang PWA akan berhenti dengan pesan yang jelas jika port 5173 sedang dipakai. Hentikan proses yang memakai port tersebut, lalu jalankan ulang PWA. Jika Anda sudah membuka PWA pada port lain (misalnya 5174), jalankan ulang relay dengan `MINDEDGE_ALLOWED_ORIGIN` sesuai origin PWA yang tepat (misalnya `http://localhost:5174`). `localhost` dan `127.0.0.1` adalah origin browser yang berbeda. Jika origin tidak cocok, pesan “The relay could not be reached” dapat muncul walaupun `/health` berfungsi.
 
 Buka `http://localhost:5173`. Biarkan alamat relay `http://127.0.0.1:8787`, lalu buat akun dengan kata sandi minimal 12 karakter. Baca token `verification` terakhir di terminal 3:
 
