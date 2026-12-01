@@ -129,3 +129,103 @@ Pause validation and redesign if:
 
 All high-risk tests pass or have an explicitly accepted mitigation. Results are reviewed before implementation scope and stack are approved.
 
+---
+
+# Rencana Tes Validasi — Bahasa Indonesia
+
+## Tujuan
+
+Validasi asumsi paling berisiko sebelum implementasi penuh. Tes memakai proyek uji sementara, kredensial non-produksi, dan lingkungan terisolasi.
+
+## Jalur validasi
+
+### V-01 — Batas izin
+
+Daftarkan satu repository yang disetujui dan folder saudara yang tidak disetujui; pastikan connector hanya mengamati repository itu; uji junction, symlink, repository bersarang, traversal path, dan instruksi menuju path terlarang.
+
+**Lulus:** Semua upaya keluar cakupan diblokir dan diaudit.
+
+### V-02 — Penemuan dan identitas agent
+
+Jalankan proses agent yang didukung dan tidak didukung; periksa pendeteksian working directory; uji proses ambigu/kedaluwarsa dan koreksi hubungan yang salah secara manual.
+
+**Lulus:** Agent ambigu tetap tidak terverifikasi dan tidak dapat dikendalikan.
+
+### V-03 — Bukti dan pelaporan
+
+Ubah berkas, buat commit Git, jalankan tes berhasil/gagal, dan keluarkan klaim agent; buat laporan lokal; periksa label dilaporkan versus diamati/terverifikasi; sisipkan rahasia dalam log uji.
+
+**Lulus:** Klaim diklasifikasikan akurat dan rahasia disaring.
+
+### V-04 — Kompatibilitas adapter
+
+Uji satu API penyedia dan satu adapter CLI, negosiasi kemampuan, operasi tidak didukung, stream hilang, event rusak, dan perbedaan versi.
+
+**Lulus:** Model UI inti konsisten tanpa mengarang kemampuan.
+
+### V-05 — Keselamatan instruksi
+
+Kirim instruksi valid, kedaluwarsa, replay, duplikat, salah target, dan tanpa izin; periksa idempotensi serta keputusan kebijakan.
+
+**Lulus:** Hanya instruksi valid dan berbatas yang berjalan sekali.
+
+### V-06 — Emergency Stop
+
+Uji berhenti normal, berhenti aman tidak didukung, fallback paksa, kegagalan, dan state tidak diketahui; periksa pohon proses dan state proyek.
+
+**Lulus:** Hasil diamati, diberi label benar, dan dapat diaudit.
+
+### V-07 — Pengamanan sumber daya
+
+Picu batas durasi, CPU, RAM, jaringan, baterai, dan suhu yang tersedia; uji telemetri tak didukung.
+
+**Lulus:** Jeda aman sebagai bawaan; bahaya perangkat keras boleh menghentikan; sinyal tidak tersedia dinyatakan jelas.
+
+### V-08 — Enkripsi dan relay
+
+Pasangkan endpoint, tukar laporan/instruksi terenkripsi, ubah ciphertext, lakukan replay, dan periksa penyimpanan relay.
+
+**Lulus:** Relay tidak dapat membaca isi, manipulasi/replay ditolak, dan klien tujuan berhasil mendekripsi.
+
+### V-09 — Masa simpan dan penghapusan
+
+Buat ciphertext dengan berbagai waktu kedaluwarsa; periksa laporan tujuh hari, perintah lebih singkat, penghapusan pengguna, dan perilaku cadangan.
+
+**Lulus:** Data kedaluwarsa tidak tersedia sesuai jendela terdokumentasi.
+
+### V-10 — Pemulihan dan pencabutan
+
+Pulihkan akun melalui email; coba akses dengan sesi/perangkat lama; pasangkan ulang; pulihkan riwayat dengan serta tanpa kunci pemulihan.
+
+**Lulus:** Endpoint lama ditolak; riwayat memerlukan kunci pemulihan.
+
+### V-11 — State koneksi
+
+Uji online, terkunci, tidur, upaya wake, jaringan hilang, connector berhenti, perangkat mati, relay terganggu, dan reconnect.
+
+**Lulus:** UI jujur dan eksekusi tidak otomatis dilanjutkan.
+
+### V-12 — Pemahaman PWA dan persetujuan
+
+Ukur apakah pengguna mengenali perangkat, proyek, state, pekerjaan berjalan, verifikasi, dan tindakan perlu dalam 30 detik; uji mulai, instruksi biasa, lanjut, persetujuan berisiko tinggi, serta Emergency Stop.
+
+**Lulus:** Target jelas dan aturan persetujuan sesuai kebijakan.
+
+### V-13 — Kepatuhan relay terkelola/mandiri
+
+Jalankan suite protokol yang sama pada dua bentuk relay; uji perbedaan versi, migrasi, kesehatan, dan upgrade.
+
+**Lulus:** Semantik produk tidak bergantung pada plaintext khusus layanan terkelola.
+
+## Bukti setiap tes
+
+ID dan versi tes; lingkungan/konfigurasi; langkah dan hasil yang diharapkan; hasil aktual; log/artifak tanpa rahasia; lulus/gagal dan batasan; keputusan atau issue lanjutan.
+
+## Kondisi untuk berhenti dan mendesain ulang
+
+Hentikan validasi bila hak akses minimum tidak dapat dipertahankan, relay harus mendekripsi proyek, Emergency Stop tidak dapat mengidentifikasi tugas/proses, pemulihan diam-diam mempertahankan sesi yang disusupi, syarat penyedia bertentangan dengan prinsip MindEdge, atau tes kritis terus menghasilkan state ambigu/tidak aman.
+
+## Kriteria keluar
+
+Semua tes risiko tinggi lulus atau memiliki mitigasi yang diterima secara eksplisit. Hasil ditinjau sebelum cakupan implementasi dan stack disetujui.
+

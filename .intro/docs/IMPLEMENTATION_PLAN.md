@@ -122,3 +122,83 @@ This plan is implementation-ready sequencing, not authorization to start product
 
 The MVP is complete only when a user can securely pair multiple Windows devices, remotely understand a selected project's evidence-backed state, send scoped instructions, start and stop supported agents, recover from failures, and use managed or self-hosted relay connectivity without exposing plaintext project reports to the relay.
 
+---
+
+# Rencana Implementasi — Bahasa Indonesia
+
+## Status
+
+Rencana ini mengurutkan implementasi tetapi pada saat ditulis tidak memberi izin otomatis untuk pengembangan produksi. Masuk setiap fase mengikuti gerbang validasi dan persetujuan pendiri. Lihat README repository serta issue untuk progres terbaru.
+
+## Milestone 0 — Fondasi repository dan tata kelola
+
+Inisialisasi version control setelah disetujui; tambah kandidat lisensi Apache-2.0 setelah tinjauan akhir; buat kebijakan kontribusi, kode etik, keamanan, dan dukungan; tetapkan aturan branch, review, rilis, serta rahasia; dan siapkan struktur ADR.
+
+**Selesai ketika:** Aturan tata kelola dan repository disetujui.
+
+## Milestone 1 — Kontrak bersama
+
+Definisikan skema kanonis identitas, kemampuan, state tugas, peristiwa, bukti, instruksi, persetujuan, dan envelope terenkripsi. Tambahkan validasi, tes kompatibilitas, versi protokol, dan aturan migrasi.
+
+**Progres yang tercatat:** Selesai untuk protokol `1.0`. JSON Schema, tipe domain TypeScript, serta fixture valid/tidak valid ada di `packages/contracts`; Node dan .NET 10 memvalidasi kumpulan fixture yang sama dengan hasil sepadan.
+
+**Selesai ketika:** C# dan TypeScript memvalidasi fixture yang sama.
+
+## Milestone 2 — Connector Windows baca saja
+
+Identitas perangkat, konfigurasi lokal, daftar izin proyek, observasi proses/working directory, bukti Git/berkas/proses, laporan dan penyaringan rahasia lokal; belum ada eksekusi jarak jauh pada fase awal.
+
+**Progres yang tercatat:** Connector .NET 10 menerapkan batas izin V-01, identitas dan daftar izin persisten, bukti Git/berkas/proses, laporan kanonis, redaksi rahasia, state DPAPI, QR lokal, pairing ECDH P-256/HKDF, laporan AES-256-GCM, polling terenkripsi, validasi perintah bertarget/idempoten/kedaluwarsa, serta pemeriksaan envelope persetujuan. Adapter executable generik, jeda/lanjut aman, fallback berhenti paksa, dan guard durasi/RAM/baterai tersedia. Installer, adapter agent asli, pengamanan CPU/jaringan/suhu, pembaruan bertanda tangan, dan audit independen masih terbuka.
+
+**Selesai ketika:** Proyek disetujui terlihat dan cakupan yang tidak disetujui tidak dapat diakses.
+
+## Milestone 3 — Relay minimal dan status PWA
+
+Login dan email terverifikasi, pairing QR sekali pakai, pertukaran laporan terenkripsi ujung ke ujung, daftar/status perangkat-proyek, serta masa simpan ciphertext tujuh hari.
+
+**Progres yang tercatat:** Relay memvalidasi envelope buram `1.0`, menolak replay/plaintext, membatasi retensi, mengautentikasi hash token endpoint, menyediakan kotak masuk HTTP, akun/sesi/pemulihan, pairing, webhook generik, dan starter Compose. PWA memakai kunci pairing dalam memori, dekripsi terverifikasi integritas, cache ciphertext, tampilan akun/pemulihan, pairing, beberapa perangkat selama sesi, laporan, instruksi, dan verifikasi pengguna WebAuthn lokal. Sejak catatan ini, jalur PostgreSQL, kuota persisten, dan audit telah ditambahkan tetapi kriteria operasional issue #3 belum seluruhnya selesai. Kunci pemulihan, WebSocket, penyedia email produksi, dan bukti deployment masih terbuka. Bukti WebAuthn belum terikat secara kriptografis pada keputusan (SEC-05).
+
+**Selesai ketika:** PWA seluler menampilkan laporan lokal yang didekripsi sementara relay tidak dapat membacanya.
+
+## Milestone 4 — Adapter pertama dan jalur instruksi
+
+Satu adapter representatif; negosiasi kemampuan; instruksi biasa berbatas; idempotensi, kedaluwarsa, audit; dan pembaruan hasil berbasis bukti.
+
+**Selesai ketika:** Satu instruksi berjalan sekali pada proyek yang benar dan disetujui.
+
+## Milestone 5 — Kendali siklus hidup dan keselamatan
+
+Mulai jarak jauh dengan step-up biometrik/PIN, jeda/lanjut aman, Emergency Stop, fallback paksa, profil/guard sumber daya, serta persetujuan reconnect/wake.
+
+**Selesai ketika:** Suite validasi keselamatan lulus, termasuk bukti otorisasi yang terverifikasi.
+
+## Milestone 6 — Perluasan adapter
+
+Validasi/tambah adapter API penyedia dan Codex, Claude Code, Gemini CLI; publikasikan matriks kompatibilitas dan batasan; tes kepatuhan per versi.
+
+**Selesai ketika:** Setiap kemampuan yang diumumkan memiliki bukti terverifikasi.
+
+## Milestone 7 — Kesetaraan relay terkelola/mandiri
+
+Kemas relay mandiri, operasi deployment terkelola, tes kepatuhan bersama, prosedur upgrade, migrasi, kesehatan, cadangan, dan penghapusan.
+
+**Selesai ketika:** Kedua bentuk memiliki semantik keamanan dan produk yang sama.
+
+## Milestone 8 — Kesiapan pilot
+
+Tinjauan model ancaman/tes keamanan, aksesibilitas dan kegunaan seluler, kinerja/keandalan/runbook insiden, onboarding kunci pemulihan, dokumentasi dan batasan.
+
+**Selesai ketika:** Pilot pribadi terkendali disetujui.
+
+## Pekerjaan yang sengaja ditunda
+
+Aplikasi mobile native, kolaborasi tim/multi-pengguna, Finance dan Personal yang luas, remote desktop penuh, marketplace plugin besar, eksekusi otonom tanpa batas, dan pemecahan microservice tanpa bukti.
+
+## Gerbang mutu setiap milestone
+
+Dampak ancaman/privasi ditinjau; tes dan bukti dilampirkan; dokumentasi diperbarui; tidak ada kebocoran rahasia; kompatibilitas maju/mundur dipertimbangkan; rollback/pemulihan didokumentasikan; perubahan cakupan mendapat persetujuan pendiri.
+
+## Definisi selesai
+
+MVP selesai hanya ketika pengguna dapat memasangkan beberapa perangkat Windows dengan aman, memahami state proyek yang dipilih secara jarak jauh berdasarkan bukti, mengirim instruksi berbatas, memulai/menghentikan agent yang didukung, pulih dari kegagalan, serta memakai relay terkelola atau mandiri tanpa membuka laporan plaintext ke relay.
+

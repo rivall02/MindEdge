@@ -76,3 +76,70 @@ Reject a stack candidate if it:
 
 The stack becomes approved only after a thin vertical validation proves: Windows connector observation, one adapter, local report generation, end-to-end encrypted relay exchange, PWA decryption, and Emergency Stop acknowledgement.
 
+---
+
+# Arah Teknis yang Direkomendasikan — Bahasa Indonesia
+
+## Status
+
+Ini arah awal yang direkomendasikan dan diizinkan untuk validasi, bukan penguncian dependensi final. Setiap pilihan harus lulus pemeriksaan kelayakan, keamanan, lisensi, dan prototipe sebelum implementasi produksi.
+
+## Gaya arsitektur
+
+- Monorepo untuk kontrak bersama, dokumentasi, PWA, relay/control plane, dan tes integrasi connector.
+- Monolit modular untuk control plane.
+- Connector Windows dengan izin tersendiri.
+- Adapter penyedia/agent berversi.
+- Relay terkelola dan mandiri memakai protokol yang sama.
+
+## Stack yang direkomendasikan
+
+| Bidang | Rekomendasi | Alasan |
+|---|---|---|
+| Connector Windows | C#/.NET Worker Service sebagai layanan Windows | Integrasi Windows kuat, model layanan latar belakang, API proses/sumber daya, alat matang |
+| PWA | React + TypeScript dengan build tool ringan dan dukungan PWA | Keterampilan web bersama, UI responsif seluler, dapat dipasang, ekosistem luas |
+| Relay/control plane | TypeScript di Node.js dengan HTTP/WebSocket ringan | Skema bersama PWA, dukungan real time, dapat dihosting sendiri |
+| Kontrak API | JSON Schema berversi pada awalnya | Mudah dibaca, netral bahasa, cocok validasi adapter/peristiwa |
+| Transport real time | WebSocket terautentikasi ditambah API HTTPS | Komunikasi dua arah dan fallback standar |
+| Metadata | PostgreSQL | Kendala relasional matang, opsi terkelola/mandiri, audit dan masa simpan |
+| Payload terenkripsi | PostgreSQL dulu; object storage bila bukti memerlukannya | Hindari infrastruktur prematur saat volume kecil dan retensi tujuh hari |
+| State connector lokal | Penyimpanan terenkripsi dengan rahasia terlindungi OS | Antrean offline, kebijakan perangkat, pemisahan kredensial |
+| Kriptografi | Pustaka platform teruji dan protokol baku | Mengurangi risiko desain fatal |
+| Observabilitas | Trace, metrik, dan log terstruktur yang kompatibel OpenTelemetry | Diagnosis netral vendor |
+| Tes connector | xUnit dan tes integrasi Windows | Cocok dengan ekosistem connector |
+| Tes PWA/control plane | Tes unit dan E2E Playwright | Mencakup kontrak dan alur kritis |
+| Kemasan mandiri | Image container dan deployment rujukan gaya Compose | Onboarding mandiri tanpa orkestrasi kompleks |
+| Lisensi | Apache-2.0 | Adopsi permisif dengan ketentuan paten eksplisit |
+
+## Batasan penting
+
+- Kontrak TypeScript dan C# dibuat atau divalidasi dari satu sumber skema kanonis.
+- Connector dan relay tidak berbagi plaintext proyek lewat diagnostik.
+- PostgreSQL menyimpan metadata akun/perutean dan ciphertext, bukan salinan source code.
+- Broker pesan, cluster cache, microservice, Kubernetes, graph database, atau vector database belum dibenarkan tanpa kebutuhan terukur.
+- Aplikasi seluler native ditunda.
+- SDK penyedia tetap di dalam adapter dan tipe khususnya tidak bocor ke domain inti.
+
+## Arah autentikasi
+
+Gunakan implementasi autentikasi berbasis standar yang ditinjau keamanannya, dengan email terverifikasi, hash kata sandi kuat, pencabutan sesi, pembatasan permintaan, dan pemulihan. Jangan membuat kriptografi kata sandi sendiri. Pairing dan kunci ujung ke ujung perangkat terpisah dari kredensial login akun.
+
+## Arah kriptografi
+
+Pakai primitif enkripsi terautentikasi/pertukaran kunci mapan melalui pustaka teruji; simpan private key jangka panjang di penyimpanan terlindungi OS atau browser bila tersedia; pisahkan autentikasi, enkripsi, penandatanganan, dan pemulihan; beri versi pada envelope serta dukung rotasi kunci; minta tinjauan ahli sebelum implementasi disetujui.
+
+## Alternatif yang dievaluasi
+
+- Rust untuk Connector Windows bila manfaat keamanan/sumber daya terbukti lebih besar daripada biaya integrasi dan kontribusi.
+- Framework web full-stack bila rendering server benar-benar membantu kebutuhan produk.
+- SQLite bagi profil self-host satu pengguna minimal jika protokol/migrasi tetap kompatibel dengan PostgreSQL.
+- Protobuf bila ukuran/kinerja peristiwa JSON menjadi masalah terukur.
+
+## Kriteria penolakan
+
+Tolak kandidat stack yang memerlukan administrator luas untuk pemantauan biasa, menghalangi self-hosting, memaksa plaintext relay, mengunci penyedia, tidak cocok lisensi, tidak andal untuk layanan Windows, membuat skema/migrasi tidak aman, atau menambah infrastruktur tanpa kebutuhan tervalidasi.
+
+## Gerbang keputusan
+
+Stack disetujui hanya setelah validasi alur tipis membuktikan observasi connector, satu adapter, laporan lokal, pertukaran relay terenkripsi ujung ke ujung, dekripsi PWA, dan konfirmasi Emergency Stop.
+
