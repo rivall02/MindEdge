@@ -92,3 +92,89 @@ For each candidate, record version, authentication mode, supported commands, eve
 
 MindEdge can reasonably design a provider-neutral adapter layer now. It cannot honestly promise identical lifecycle capabilities across all agents yet. The safest initial architecture is capability negotiation plus evidence-based observation, with provider APIs and CLI processes treated as separate adapter families.
 
+---
+
+# Matriks Kompatibilitas Adapter — Bahasa Indonesia
+
+## Status
+
+Ini matriks awal berdasarkan tinjauan dokumentasi resmi saat dokumen dibuat. Ia mencatat hal yang terdokumentasi, bukan implementasi atau pengujian penuh. Label `API` menggambarkan API model/penyedia, bukan bukti bahwa agent coding memberi siklus hidup yang sama kepada MindEdge. Periksa dokumentasi penyedia terbaru sebelum implementasi.
+
+## Matriks ringkas
+
+| Integrasi | Kategori | Streaming/event | Pemanggilan alat/fungsi | Jalur non-interaktif/latar belakang | Siklus tugas langsung untuk MindEdge | Arah adapter awal |
+|---|---|---|---|---|---|---|
+| OpenAI API / Responses | API penyedia | Terdokumentasi | Terdokumentasi | Dikelola aplikasi | Tidak setara sesi agent coding | Adapter API |
+| Anthropic Messages API | API penyedia | Terdokumentasi | Terdokumentasi | Dikelola aplikasi | Tidak setara Claude Code CLI | Adapter API |
+| Gemini API / Interactions | API penyedia | Terdokumentasi | Terdokumentasi | Ada dalam panduan API saat itu | Tidak setara sesi Gemini CLI | Adapter API |
+| Ollama API | API penyedia lokal | Terdokumentasi | Terdokumentasi | Dikelola aplikasi lokal | Bergantung pada runner lokal | Adapter API lokal |
+| Codex CLI/Desktop | Agent coding | Butuh bukti proses/agent | Khusus agent | Ada jalur CLI/lokal/cloud | Kontrak eksternal perlu validasi | Adapter proses/CLI dulu |
+| Claude Code CLI | Agent coding | Butuh bukti CLI/sesi | Khusus agent | Jalur CLI/SDK perlu validasi | Kontrak eksternal perlu validasi | Adapter proses/CLI dulu |
+| Gemini CLI | Agent coding | Hooks/output terstruktur terdokumentasi | Siklus alat/hook terdokumentasi | Mode headless terdokumentasi | Perlu tes Windows terkontrol | Adapter CLI/hooks |
+| Agent lain | Pihak ketiga | Tidak diketahui | Tidak diketahui | Tidak diketahui | Tidak diketahui | Penemuan kemampuan saja |
+
+## Temuan API penyedia
+
+### OpenAI
+
+Responses API mendokumentasikan event streaming semantik bertipe dan pemanggilan alat/fungsi. Ini kandidat kuat adapter penyedia, tetapi bukan adapter untuk sesi Codex CLI lokal. Observasi/kendali Codex lokal membutuhkan validasi terpisah pada batas proses CLI atau desktop.
+
+Sumber: [ikhtisar Responses](https://developers.openai.com/api/reference/responses/overview), [streaming Responses](https://developers.openai.com/api/docs/guides/streaming-responses), dan [panduan Codex](https://help.openai.com/en/articles/11369540-using-codex-with-your-chatgpt-plan).
+
+### Anthropic
+
+Messages API mendokumentasikan streaming SSE, event content block bertipe, dan penggunaan alat sisi klien melalui blok `tool_use`/`tool_result`. Ini mendukung adapter penyedia tetapi belum membuktikan antarmuka siklus hidup eksternal Claude Code CLI yang stabil; CLI/proses perlu validasi tersendiri.
+
+Sumber: [streaming Messages](https://docs.anthropic.com/en/api/messages-streaming) dan [penggunaan alat Claude](https://docs.anthropic.com/en/docs/agents-and-tools/tool-use/overview).
+
+### Gemini
+
+Gemini Interactions API pada saat tinjauan mendokumentasikan langkah streaming dan event pemanggilan fungsi, termasuk alur hasil fungsi. Gemini CLI secara terpisah mendokumentasikan mode headless, output JSON/stream-JSON, resume sesi, hooks, mode persetujuan, dan sandbox; semua itu calon permukaan adapter yang perlu tes Windows.
+
+Sumber: [dokumentasi Gemini API](https://ai.google.dev/gemini-api/docs), [streaming](https://ai.google.dev/gemini-api/docs/streaming), [dokumentasi Gemini CLI](https://github.com/google-gemini/gemini-cli/blob/main/docs/index.md), [referensi CLI](https://github.com/google-gemini/gemini-cli/blob/main/docs/cli/cli-reference.md), dan [referensi hooks](https://github.com/google-gemini/gemini-cli/blob/main/docs/hooks/reference.md).
+
+### Ollama
+
+Ollama mendokumentasikan streaming JSON per baris dan pemanggilan alat melalui API lokal. Ini mendukung adapter penyedia lokal. Perilaku mulai/jeda/lanjut/berhenti pada tingkat agent tetap tanggung jawab runner lokal, tidak boleh disimpulkan dari API model.
+
+Sumber: [streaming Ollama](https://docs.ollama.com/api/streaming) dan [pemanggilan alat Ollama](https://docs.ollama.com/capabilities/tool-calling).
+
+## Temuan agent coding
+
+### Codex
+
+Panduan resmi pada saat tinjauan menjelaskan CLI, desktop, IDE, web, tugas cloud, tampilan agent, informasi penggunaan, dan perbedaan lokal/jarak jauh. Akses jarak jauh ke tugas di komputer pengguna tetap bergantung pada komputer serta pengaturan aksesnya. Karena itu Codex diperlakukan sebagai integrasi proses/CLI sampai antarmuka eksternal resmi untuk siklus hidupnya terverifikasi.
+
+### Claude Code
+
+Dokumentasi API Anthropic menetapkan kontrak API penyedia, bukan bukti bahwa Claude Code CLI menyediakan status, instruksi, jeda, lanjut, atau berhenti yang stabil untuk pihak luar. Adapter dimulai dari pengamatan proses/sesi dan tes perilaku CLI yang didukung.
+
+### Gemini CLI
+
+Repository resmi pada saat tinjauan mendokumentasikan eksekusi non-interaktif, output JSON/streaming JSON, resume sesi, hooks siklus alat, mode persetujuan, dan sandbox. Ini kandidat paling jelas untuk adapter CLI yang memahami event, dengan syarat tes Windows dan kompatibilitas versi.
+
+## Kebijakan kemampuan
+
+Rilis kompatibilitas pertama tidak boleh mengklaim setiap adapter memiliki semua kemampuan:
+
+| Kemampuan | Wajib bagi semua? | Kebijakan |
+|---|---|---|
+| Status | Ya | Harus teramati atau ditandai tidak tersedia |
+| Pengumpulan bukti | Ya | Sedikitnya bukti proses/tugas |
+| Log/error | Ya | Disaring sebelum relay |
+| Instruksi | Sasaran MVP | Berbatas dan dapat diaudit |
+| Mulai jarak jauh | Sasaran MVP | Hanya jika runner mendukung mulai berbatas |
+| Jeda normal | Tidak | Tandai tidak didukung bila demikian |
+| Berhenti aman | Diutamakan | Verifikasi state akhir |
+| Berhenti paksa | Fallback | Hentikan proses Windows, label degradasi |
+| Tes/build | Tidak | Laporkan bila ada bukti |
+| Stream event | Tidak | Polling boleh jadi fallback |
+
+## Set validasi awal
+
+Sebelum perluasan adapter, validasi satu wakil dari tiap kategori: OpenAI Responses API, Anthropic Messages API, Gemini Interactions API, Ollama API lokal, Codex CLI Windows, Claude Code CLI Windows, dan Gemini CLI Windows. Catat versi, autentikasi, perintah, permukaan event, format log, siklus hidup, perilaku berhenti/sumber daya, serta batas lisensi/syarat.
+
+## Kesimpulan saat itu
+
+MindEdge dapat merancang lapisan adapter netral penyedia, tetapi belum dapat menjanjikan siklus hidup identik pada semua agent. Arsitektur awal paling aman adalah negosiasi kemampuan dan observasi berbasis bukti, dengan API penyedia dan proses CLI sebagai keluarga adapter terpisah.
+
