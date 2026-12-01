@@ -39,7 +39,7 @@ export function AccessScreen({ language, onSignedIn, onPreview }: AccessScreenPr
         setMessage({ kind: 'success', text: 'Email verified. You can sign in now.' })
       } else if (mode === 'register') {
         await client.register(email, password, controller.signal)
-        setMessage({ kind: 'success', text: 'Account created. For this local trial, get the verification token from the relay outbox before signing in.' })
+        setMessage({ kind: 'success', text: 'Account created. Open the time-limited verification link delivered by your relay before signing in.' })
         setMode('login')
       } else if (mode === 'recover') {
         await client.requestRecovery(email, controller.signal)
@@ -75,7 +75,7 @@ export function AccessScreen({ language, onSignedIn, onPreview }: AccessScreenPr
       <section className="glass-card access-card" aria-labelledby="form-title">
         <div>
           <h2 id="form-title">{t(mode === 'login' ? 'Sign in' : mode === 'register' ? 'Create your account' : mode === 'recover' ? 'Recover account' : 'Choose a new password')}</h2>
-          <p>{t(mode === 'login' ? 'Use your verified MindEdge account' : mode === 'register' ? 'Email verification is required before pairing' : mode === 'recover' ? 'For this local trial, the recovery token is written to the relay outbox' : 'Recovery revokes every session and paired device')}</p>
+          <p>{t(mode === 'login' ? 'Use your verified MindEdge account' : mode === 'register' ? 'Email verification is required before pairing' : mode === 'recover' ? 'If the account exists, your relay will deliver a time-limited recovery link' : 'Recovery revokes every session and paired device')}</p>
         </div>
         <form onSubmit={submit} noValidate>
           <label htmlFor="relay-url">{t('Relay address')}</label>

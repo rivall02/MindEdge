@@ -5,6 +5,7 @@ import { PairingError, PairingPendingError, PairingService } from './pairing-ser
 import { type AuditLog, NullAuditLog } from './audit-log.js'
 import { PostgresAccountStore } from './postgres/postgres-account-store.js'
 import { deliverOperationalAlert, type OperationalAlertSink } from './operational-monitor.js'
+import { WebhookVerificationError } from './email-delivery.js'
 
 const maximumBodyBytes = 256 * 1024
 
@@ -37,6 +38,8 @@ export interface RelayServerOptions {
   auditLog?: AuditLog
   /** Metadata-only operator alerts. Delivery failure never blocks relay traffic. */
   operationalAlerts?: OperationalAlertSink
+  /** Verified provider delivery/bounce webhook handler. */
+  emailEvents?: EmailEventHandler
 }
 
 export interface AsyncRelayStore {
@@ -66,6 +69,10 @@ export interface AsyncRateLimiter {
 export interface TokenDelivery {
   sendVerification(email: string, token: string): void | Promise<void>
   sendRecovery(email: string, token: string): void | Promise<void>
+}
+
+export interface EmailEventHandler {
+  handle(rawBody: Buffer, headers: IncomingMessage['headers']): Promise<void>
 }
 
 export interface NotificationSink {
@@ -154,6 +161,7 @@ export function createRelayServer(options: RelayServerOptions): Server {
       else if (error instanceof RelayValidationError) writeJson(response, 400, { error: 'invalid_envelope' })
       else if (error instanceof RelayPolicyError) writeJson(response, 422, { error: 'relay_policy_rejected' })
       else if (error instanceof RelayReplayError) writeJson(response, 409, { error: 'replay_rejected' })
+      else if (error instanceof WebhookVerificationError) writeJson(response, 400, { error: 'invalid_webhook_signature' })
       else writeJson(response, 500, { error: 'internal_error' })
     }
   })
@@ -192,6 +200,12 @@ async function routePublic(
   const path = new URL(request.url ?? '/', 'http://relay.local').pathname
   const anonymous = anonymiseIp(clientIp)
   const { accounts, pairing, tokenDelivery } = options
+
+  if (request.method === 'POST' && path === '/v1/email-events/resend' && options.emailEvents) {
+    await options.emailEvents.handle(await readRawBody(request), request.headers)
+    response.writeHead(204).end()
+    return true
+  }
 
   if (request.method === 'POST' && path === '/v1/accounts' && accounts) {
     const body = requireRecord(await readJsonBody(request))
@@ -443,6 +457,15 @@ function anonymiseIp(ip: string): string {
 // ---------------------------------------------------------------------------
 
 async function readJsonBody(request: IncomingMessage): Promise<unknown> {
+  const body = await readRawBody(request)
+  try {
+    return JSON.parse(body.toString('utf8')) as unknown
+  } catch {
+    throw new RequestBodyError(400, 'invalid_json')
+  }
+}
+
+async function readRawBody(request: IncomingMessage): Promise<Buffer> {
   const declaredLength = Number(request.headers['content-length'] ?? 0)
   if (declaredLength > maximumBodyBytes) throw new RequestBodyError(413, 'body_too_large')
 
@@ -455,11 +478,7 @@ async function readJsonBody(request: IncomingMessage): Promise<unknown> {
     chunks.push(buffer)
   }
 
-  try {
-    return JSON.parse(Buffer.concat(chunks).toString('utf8')) as unknown
-  } catch {
-    throw new RequestBodyError(400, 'invalid_json')
-  }
+  return Buffer.concat(chunks)
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

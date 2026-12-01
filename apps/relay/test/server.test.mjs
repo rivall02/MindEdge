@@ -7,6 +7,7 @@ import {
   EndpointAuthenticator,
   InMemoryRelayStore,
   PairingService,
+  ResendTokenDelivery,
 } from '../dist/index.js'
 import { InMemoryAuditLog } from '../dist/audit-log.js'
 
@@ -73,15 +74,20 @@ test('applies endpoint quota and audits encrypted control metadata', async () =>
   }, { auditLog: audit, rateLimiter: limiter })
 })
 
-test('completes account verification and distributes pairing credentials to each endpoint', async () => {
+test('completes provider-backed verification, recovery revocation, and re-pairing', async () => {
   const endpointAuth = new EndpointAuthenticator()
   const accounts = new AccountService(undefined, (accountId) => endpointAuth.revokeAccount(accountId))
   const pairing = new PairingService(endpointAuth)
-  const delivered = { verification: null, recovery: null }
-  const tokenDelivery = {
-    sendVerification: (_email, token) => { delivered.verification = token },
-    sendRecovery: (_email, token) => { delivered.recovery = token },
-  }
+  const delivered = []
+  const tokenDelivery = new ResendTokenDelivery({
+    apiKey: 're_test',
+    from: 'MindEdge <security@example.com>',
+    publicAppUrl: 'https://app.mindedge.example',
+    fetchImpl: async (_url, init) => {
+      delivered.push(JSON.parse(init.body))
+      return new Response(JSON.stringify({ id: `email_${delivered.length}` }), { status: 200 })
+    },
+  })
 
   await withServer(async (baseUrl) => {
     const registration = await fetch(`${baseUrl}/v1/accounts`, {
@@ -89,11 +95,11 @@ test('completes account verification and distributes pairing credentials to each
       body: JSON.stringify({ email: 'rhys@example.com', password: 'a-strong-password-123' }),
     })
     assert.equal(registration.status, 201)
-    assert.ok(delivered.verification)
+    const verificationToken = tokenFromDeliveredEmail(delivered.at(-1), 'verify')
 
     const verified = await fetch(`${baseUrl}/v1/accounts/verify`, {
       method: 'POST', headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ token: delivered.verification }),
+      body: JSON.stringify({ token: verificationToken }),
     })
     assert.equal(verified.status, 204)
 
@@ -134,15 +140,40 @@ test('completes account verification and distributes pairing credentials to each
     await fetch(`${baseUrl}/v1/recovery`, {
       method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: 'rhys@example.com' }),
     })
-    assert.ok(delivered.recovery)
+    const recoveryToken = tokenFromDeliveredEmail(delivered.at(-1), 'recovery')
     assert.equal((await fetch(`${baseUrl}/v1/recovery/complete`, {
       method: 'POST', headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ token: delivered.recovery, password: 'a-new-strong-password-456' }),
+      body: JSON.stringify({ token: recoveryToken, password: 'a-new-strong-password-456' }),
     })).status, 204)
     assert.equal(endpointAuth.authenticate(`Bearer ${deviceCredentials.deviceToken}`), null)
     assert.equal(endpointAuth.authenticate(`Bearer ${clientCredentials.clientToken}`), null)
+
+    const newLogin = await fetch(`${baseUrl}/v1/sessions`, {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ email: 'rhys@example.com', password: 'a-new-strong-password-456' }),
+    })
+    const newSession = await newLogin.json()
+    assert.equal(newLogin.status, 200)
+    const restarted = await fetch(`${baseUrl}/v1/pairing/start`, {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ device_endpoint_id: 'device_repaired', device_name: 'Rhys Laptop', device_public_key: 'C'.repeat(120) }),
+    })
+    const newChallenge = await restarted.json()
+    assert.equal((await fetch(`${baseUrl}/v1/pairing/claim`, {
+      method: 'POST', headers: { authorization: `Bearer ${newSession.session_token}`, 'content-type': 'application/json' },
+      body: JSON.stringify({ pairing_id: newChallenge.pairingId, secret: newChallenge.secret, client_public_key: 'D'.repeat(120) }),
+    })).status, 200)
   }, { authenticator: endpointAuth, accounts, pairing, tokenDelivery })
 })
+
+function tokenFromDeliveredEmail(email, parameter) {
+  assert.ok(email?.text)
+  const link = email.text.match(/https:\/\/\S+/)?.[0]
+  assert.ok(link)
+  const token = new URL(link).searchParams.get(parameter)
+  assert.ok(token)
+  return token
+}
 
 test('rejects missing authentication and sender impersonation', async () => {
   await withServer(async (baseUrl) => {
@@ -186,4 +217,23 @@ test('keeps recovery history encrypted and restricts it to the account session',
     assert.equal(body.messages.length, 1)
     assert.equal(JSON.stringify(body).includes('Secret project task'), false)
   }, { authenticator: endpointAuth, accounts })
+})
+
+test('returns the same recovery response for known and unknown email addresses', async () => {
+  const accounts = new AccountService()
+  const registration = await accounts.register('known@example.com', 'a-strong-password-123')
+  await accounts.verifyEmail(registration.verificationToken)
+  const delivered = []
+  const tokenDelivery = { sendVerification() {}, sendRecovery(_email, token) { delivered.push(token) } }
+  await withServer(async (baseUrl) => {
+    const request = (email) => fetch(`${baseUrl}/v1/recovery`, {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email }),
+    })
+    const known = await request('known@example.com')
+    const unknown = await request('unknown@example.com')
+    assert.equal(known.status, 202)
+    assert.equal(unknown.status, 202)
+    assert.deepEqual(await known.json(), await unknown.json())
+    assert.equal(delivered.length, 1)
+  }, { accounts, tokenDelivery })
 })

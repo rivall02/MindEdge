@@ -11,6 +11,13 @@ import { GenericWebhookNotificationSink } from './notification-sink.js'
 import { WebhookWakeSink } from './wake-sink.js'
 import { RelayOperationalMonitor, WebhookOperationalAlertSink } from './operational-monitor.js'
 import {
+  AuditEmailDeliveryObserver,
+  ConsoleEmailDeliveryObserver,
+  ResendTokenDelivery,
+  ResendWebhookHandler,
+  type EmailDeliveryObserver,
+} from './email-delivery.js'
+import {
   createDatabasePool,
   runMigrations,
   PostgresRelayStore,
@@ -52,7 +59,13 @@ if (process.env.DATABASE_URL) {
   store = new PersistentRelayStore(join(dataDirectory, 'ciphertext-queue.json'))
 }
 
-const tokenDelivery = createTokenDelivery(dataDirectory)
+const emailObserver: EmailDeliveryObserver = auditLog
+  ? new AuditEmailDeliveryObserver(auditLog)
+  : new ConsoleEmailDeliveryObserver()
+const tokenDelivery = createTokenDelivery(dataDirectory, emailObserver)
+const emailEvents = process.env.RESEND_WEBHOOK_SECRET
+  ? new ResendWebhookHandler(process.env.RESEND_WEBHOOK_SECRET, emailObserver)
+  : undefined
 const notifications = process.env.MINDEDGE_NOTIFICATION_WEBHOOK
   ? new GenericWebhookNotificationSink(process.env.MINDEDGE_NOTIFICATION_WEBHOOK, process.env.MINDEDGE_NOTIFICATION_TOKEN)
   : undefined
@@ -74,6 +87,7 @@ const server = createRelayServer({
   rateLimiter,
   auditLog,
   operationalAlerts,
+  emailEvents,
   trustProxy: process.env.MINDEDGE_TRUST_PROXY === 'true',
   allowedOrigin: process.env.MINDEDGE_ALLOWED_ORIGIN,
 })
@@ -107,7 +121,15 @@ function parseMonitorInterval(value: string | undefined): number {
   return parsed
 }
 
-function createTokenDelivery(directory: string): TokenDelivery {
+function createTokenDelivery(directory: string, observer: EmailDeliveryObserver): TokenDelivery {
+  if (process.env.RESEND_API_KEY) {
+    return new ResendTokenDelivery({
+      apiKey: process.env.RESEND_API_KEY,
+      from: requireEnvironment('MINDEDGE_EMAIL_FROM'),
+      publicAppUrl: requireEnvironment('MINDEDGE_PUBLIC_APP_URL'),
+      observer,
+    })
+  }
   const webhook = process.env.MINDEDGE_TOKEN_DELIVERY_URL
   if (webhook) {
     const send = async (type: 'verification' | 'recovery', email: string, token: string) => {
@@ -122,6 +144,10 @@ function createTokenDelivery(directory: string): TokenDelivery {
       sendRecovery: (email, token) => send('recovery', email, token),
     }
   }
+  if ((process.env.HOST ?? '127.0.0.1') !== '127.0.0.1' && process.env.HOST !== 'localhost' &&
+      process.env.MINDEDGE_ALLOW_DEVELOPMENT_OUTBOX !== 'true') {
+    throw new Error('Public relay binding requires RESEND_API_KEY or MINDEDGE_TOKEN_DELIVERY_URL. Development outbox is disabled.')
+  }
   const outbox = join(directory, 'development-token-outbox.jsonl')
   console.warn(`No token-delivery webhook configured; verification/recovery tokens will be written to ${outbox}`)
   const write = (type: string, email: string, token: string) => appendFileSync(outbox,
@@ -130,4 +156,10 @@ function createTokenDelivery(directory: string): TokenDelivery {
     sendVerification: (email, token) => write('verification', email, token),
     sendRecovery: (email, token) => write('recovery', email, token),
   }
+}
+
+function requireEnvironment(name: string): string {
+  const value = process.env[name]
+  if (!value) throw new Error(`${name} is required when Resend email delivery is enabled.`)
+  return value
 }

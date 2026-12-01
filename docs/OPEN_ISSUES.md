@@ -48,6 +48,8 @@ These are the remaining implementation and validation gaps after the current ver
 
 ## P1 — Productionize email verification and recovery delivery
 
+**Status:** Closed as GitHub issue #5 after adding the concrete Resend adapter and templates, bounded idempotent retries, signed delivery/bounce webhooks, metadata-only audit events, anti-enumeration responses, deployment configuration, and a provider-backed registration-to-re-pairing E2E test.
+
 **Problem:** The relay supports a generic delivery webhook and a development outbox, but no concrete email provider template, retry policy, or anti-enumeration operational path exists.
 
 **Acceptance criteria:**
@@ -187,6 +189,8 @@ Berikut celah implementasi dan validasi yang tersisa setelah alur vertikal saat 
 - Jika semua endpoint tepercaya dan kunci pemulihan hilang, UX menjelaskan akibatnya secara jelas dan telah diuji.
 
 ## P1 — Pengiriman email verifikasi dan pemulihan siap produksi
+
+**Status:** Ditutup sebagai GitHub issue #5 setelah adapter dan template Resend, percobaan ulang idempoten yang terbatas, webhook pengiriman/bounce bertanda tangan, audit tanpa data sensitif, respons anti-enumerasi, konfigurasi deployment, serta tes E2E dari registrasi hingga pairing ulang berbasis provider diterapkan.
 
 **Masalah:** Relay memiliki webhook pengiriman generik dan kotak keluar pengembangan, tetapi belum ada template penyedia email, aturan percobaan ulang, atau jalur operasional anti-enumerasi.
 

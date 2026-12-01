@@ -32,6 +32,13 @@ export type AuditEventType =
   | 'auth_failed'
   | 'control_action'
   | 'wake_requested'
+  | 'email_delivery_attempt'
+  | 'email_delivery_retry'
+  | 'email_delivery_sent'
+  | 'email_delivery_failed'
+  | 'email_delivery_delivered'
+  | 'email_delivery_delayed'
+  | 'email_delivery_bounced'
 
 export interface AuditLog {
   record(event: AuditEvent): void | Promise<void>
