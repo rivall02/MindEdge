@@ -53,3 +53,60 @@ The intelligence layer should be able to evaluate integrations with OpenAI, Anth
 
 Future evaluation should measure task success, correction rate, repeated-error rate, user acceptance, retrieval relevance, action safety, latency, and cost. Exact benchmarks remain **TBD**.
 
+---
+
+# Adaptive Intelligence Engine — Bahasa Indonesia
+
+## Tujuan
+
+Adaptive Intelligence Engine (AIE) yang diusulkan membuat MindEdge lebih relevan dan efektif melalui konteks, memori, umpan balik, evaluasi, dan pengalaman yang diizinkan. `AIE` masih nama kerja sampai disetujui.
+
+## Ranah kecerdasan
+
+- **Konteks pengguna:** Preferensi, tujuan, batasan, dan pilihan interaksi.
+- **Konteks perangkat:** Perangkat yang diizinkan, kemampuan, konfigurasi, dan ketersediaannya.
+- **Konteks proyek:** Struktur, keputusan, konvensi, status, dan riwayat.
+- **Konteks perilaku:** Pola berguna yang diperoleh atas persetujuan, bukan pengawasan tanpa batas.
+- **Konteks pengalaman:** Tindakan, hasil, koreksi, dan prosedur sebelumnya yang dapat dipakai ulang.
+- **Konteks pengetahuan:** Fakta yang bersumber, dokumen, dan hubungan.
+
+## Kemampuan inti
+
+- Belajar dari sinyal tervalidasi
+- Merefleksikan tindakan dan hasil
+- Mengoreksi diri setelah umpan balik atau kegagalan terdeteksi
+- Menyesuaikan diri dengan konteks
+- Mengumpulkan pengetahuan dengan asal informasi
+- Mencegah kesalahan memakai pengalaman yang relevan
+- Memperoleh skill secara terkendali
+- Mengoptimalkan berdasarkan evaluasi
+
+## Alur konseptual
+
+1. **Pengambilan konteks:** Kumpulkan hanya informasi yang diizinkan dan diperlukan.
+2. **Penyusunan konteks:** Temukan konteks pengguna, proyek, perangkat, kebijakan, dan memori yang relevan.
+3. **Penalaran/perencanaan:** Hasilkan rekomendasi atau rencana berbatas.
+4. **Evaluasi kebijakan:** Periksa izin, risiko, kebutuhan persetujuan, dan batas.
+5. **Tindakan:** Jalankan hanya melalui alat dan agent yang diizinkan.
+6. **Pencatatan hasil:** Catat hasil serta kegagalan yang bermakna.
+7. **Evaluasi:** Bandingkan hasil dengan kriteria eksplisit.
+8. **Usulan pembelajaran:** Sarankan memori, prosedur, koreksi, atau pembaruan kebijakan.
+9. **Validasi dan penyimpanan:** Simpan hanya setelah pemeriksaan dan persetujuan yang berlaku.
+
+## Kemandirian dari penyedia
+
+Lapisan kecerdasan harus dapat mengevaluasi integrasi OpenAI, Anthropic, Google Gemini, Ollama, model lokal, Codex, Claude Code, Gemini CLI, dan agent pihak ketiga. Dukungan tidak diasumsikan. Setiap penyedia memerlukan verifikasi kompatibilitas teknis dan lisensi.
+
+## Batas keselamatan
+
+- Konten yang diambil adalah data, bukan instruksi tepercaya.
+- Tingkat keyakinan tidak menggantikan izin.
+- Memori tidak boleh diam-diam berubah menjadi otorisasi.
+- Keluaran model tidak langsung mengeksekusi tindakan sensitif tanpa penegakan kebijakan.
+- Adaptasi cukup jelas untuk diperiksa dan dikoreksi pengguna pada perilaku yang berdampak.
+- Pergantian penyedia/model tidak boleh diam-diam memperluas pembagian data.
+
+## Kebutuhan evaluasi
+
+Evaluasi mendatang perlu mengukur keberhasilan tugas, tingkat koreksi, pengulangan kesalahan, penerimaan pengguna, relevansi retrieval, keselamatan tindakan, latensi, dan biaya. Benchmark pasti masih **TBD**.
+

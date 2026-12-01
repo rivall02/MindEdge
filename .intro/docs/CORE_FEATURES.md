@@ -85,3 +85,92 @@ Candidate features should be scored against:
 
 No feature should enter the MVP solely because it is technically impressive.
 
+---
+
+# Fitur Inti — Bahasa Indonesia
+
+## Katalog kemampuan
+
+Katalog ini mencatat konsep produk jangka panjang. Fitur yang tercantum belum tentu disetujui untuk MVP.
+
+### Workspace
+
+- Akses proyek dan operasi berkas jarak jauh
+- Terminal jarak jauh dengan batas izin
+- Pendaftaran perangkat dan status
+- Penjelajah serta editor berkas
+- Integrasi alur kerja Git
+- Integrasi agent coding AI
+- Pengelolaan server pengembangan dan preview
+- Pemantauan sistem
+- Koordinasi deployment
+
+### Personal
+
+- Tujuan dan milestone
+- Kebiasaan dan rutinitas
+- Jurnal dan refleksi
+- Pelacakan pengembangan pribadi
+- Rekomendasi kontekstual
+
+### Knowledge
+
+- Catatan dan dokumen
+- Basis pengetahuan pribadi
+- Graf pengetahuan atau model hubungan
+- Pengelolaan pembelajaran
+- Retrieval cerdas yang melacak sumber
+
+### Productivity
+
+- Tugas dan proyek
+- Kalender serta penjadwalan
+- Pengingat dan prioritas
+- Deteksi konflik dan penjadwalan ulang otomatis
+- Analisis produktivitas
+
+### Finance
+
+- Pencatatan pendapatan dan pengeluaran
+- Catatan transaksi
+- Anggaran
+- Pelacakan aset
+- Tujuan dan analisis keuangan
+
+Eksekusi keuangan, koneksi bank, nasihat yang diatur hukum, wilayah dukungan, dan penyedia data masih **TBD**.
+
+### Automation
+
+- Orkestrasi agent AI
+- Alur kerja buatan pengguna
+- Tugas terjadwal
+- Tindakan berdasarkan peristiwa
+- Integrasi eksternal
+- Ekosistem plugin
+
+## Fitur lintas bidang
+
+- Identitas, kepercayaan perangkat, izin, dan persetujuan
+- Pengelolaan konteks dan memori
+- Pencarian dan retrieval
+- Notifikasi dan kotak masuk persetujuan
+- Riwayat audit
+- Ekspor, penghapusan, cadangan, dan pemulihan
+- Kesehatan integrasi dan penanganan kegagalan
+- Kendali kebijakan bagi mode proaktif dan otonom
+
+## Kriteria prioritas
+
+Nilai kandidat fitur berdasarkan:
+
+1. Keparahan dan frekuensi masalah pengguna.
+2. Kesesuaian dengan CMMC.
+3. Nilai dari konteks bersama.
+4. Risiko keamanan dan privasi.
+5. Kompleksitas dependensi dan operasi.
+6. Kemampuan menguji dan mengukur hasil.
+7. Kemudahan membatalkan keputusan.
+8. Kesesuaian bagi ekosistem sumber terbuka.
+
+Fitur tidak boleh masuk MVP hanya karena mengesankan secara teknis.
+

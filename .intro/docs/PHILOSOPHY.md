@@ -34,3 +34,41 @@ Give users authority over devices, agents, data, memories, permissions, and auto
 - **Progressive autonomy:** Autonomy expands only through explicit policies and demonstrated reliability.
 - **Graceful degradation:** Useful non-AI functions should continue when AI or an external provider is unavailable where practical.
 
+---
+
+# Filosofi Produk — CMMC — Bahasa Indonesia
+
+## Connect
+
+Hubungkan pengguna dengan perangkat, proyek, sistem AI, informasi, aplikasi, dan lingkungan yang telah diizinkan. Koneksi harus dapat diamati, dicabut, diautentikasi, dan dirancang dengan hak akses minimum.
+
+**Uji keputusan:** Apakah hubungan ini berguna dan aman tanpa menyembunyikan cakupannya dari pengguna?
+
+## Merge
+
+Satukan sistem, data, kemampuan, dan aktivitas yang terpisah menjadi pengalaman yang koheren. Merge berarti interoperabilitas kontekstual, bukan sentralisasi tanpa kendali atau penyalinan semua data secara permanen.
+
+**Uji keputusan:** Apakah ini mengurangi keterpisahan sambil mempertahankan asal informasi, batasan, dan kepemilikan?
+
+## Manage
+
+Bantu pengguna mengatur dan meningkatkan proyek, pengetahuan, waktu, produktivitas, keuangan, serta kehidupan pribadi. Fitur pengelolaan perlu menghasilkan kejelasan dan tindakan, bukan dashboard tanpa tujuan.
+
+**Uji keputusan:** Apakah ini membantu pengguna membuat atau menjalankan keputusan yang lebih baik?
+
+## Control
+
+Berikan pengguna kewenangan atas perangkat, agent, data, memori, izin, dan otomatisasi. Kendali mencakup visibilitas, persetujuan, koreksi, ekspor, penghapusan, jeda, rollback, dan pemulihan.
+
+**Uji keputusan:** Dapatkah pengguna memahami, membatasi, membatalkan, atau menghentikan perilaku ini?
+
+## Prinsip pendukung
+
+- **Kendali pengguna utama:** Kemudahan tidak boleh diam-diam menggantikan persetujuan.
+- **Bukti sebelum klaim:** Klaim peningkatan dan integrasi membutuhkan validasi.
+- **Utamakan lokal bila praktis:** Operasi lokal lebih disukai jika meningkatkan kepemilikan, privasi, ketahanan, atau latensi tanpa membuat produk tidak dapat dipakai.
+- **Netral penyedia:** Integrasi berada di balik kontrak stabil bila memungkinkan.
+- **Modular sejak desain:** Modul berkembang mandiri melalui batas eksplisit.
+- **Otonomi bertahap:** Otonomi bertambah hanya melalui kebijakan eksplisit dan keandalan yang terbukti.
+- **Degradasi yang baik:** Fungsi non-AI yang berguna tetap berjalan ketika AI atau penyedia eksternal tidak tersedia, bila memungkinkan.
+
