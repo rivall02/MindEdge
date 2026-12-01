@@ -90,3 +90,97 @@ Additional modules, clients, providers, plugins, proactive intelligence, and aut
 
 Dates, release names, staffing, funding, and committed milestones remain **TBD**.
 
+---
+
+# Roadmap — Bahasa Indonesia
+
+## Prinsip roadmap
+
+- Validasi masalah sebelum memperluas solusi.
+- Pisahkan pekerjaan yang sudah menjadi komitmen dari eksplorasi.
+- Sertakan keamanan, privasi, dan evaluasi dalam setiap fase.
+- Jangan bangun semua modul produk sekaligus.
+- Minta persetujuan pendiri sebelum berpindah dari fondasi ke implementasi.
+
+## Fase 0 — Visi, Konsep, dan Fondasi Produk
+
+**Fase saat dokumen ini dibuat dan arah yang disetujui.**
+
+Tujuan:
+
+- Tetapkan identitas produk, filosofi, visi, dan batasannya.
+- Susun konsep produk, kecerdasan, memori, keamanan, dan arsitektur.
+- Pisahkan fondasi yang disetujui dari usulan dan hal yang belum diputuskan.
+- Tentukan keputusan yang diperlukan sebelum implementasi.
+
+Kriteria keluar:
+
+- Pendiri meninjau dan mengoreksi dokumentasi dasar.
+- Pengguna awal dan masalah utama disetujui.
+- Rencana penemuan MVP dan proses keputusan disetujui.
+- Kontradiksi dan kekosongan istilah utama diselesaikan.
+
+## Fase 1 — Penemuan Produk dan Definisi MVP
+
+Tujuan yang diusulkan:
+
+- Teliti dan pilih segmen pengguna awal.
+- Definisikan alur ujung ke ujung bernilai tertinggi.
+- Petakan alternatif dan validasi kebutuhan yang belum terpenuhi.
+- Tetapkan cakupan MVP, pengecualian, kriteria penerimaan, dan metrik keberhasilan.
+- Buat model ancaman dan privasi awal.
+
+Kriteria keluar: brief MVP dan rencana validasi terukur disetujui. Saat dokumen ditulis, kriteria ini telah terpenuhi untuk arah yang dipilih dan validasi teknis menjadi pekerjaan aktif.
+
+Kegiatan berikutnya saat itu adalah penilaian kelayakan dan risiko teknis untuk Connector Windows, kontrak adapter, siklus enkripsi, perilaku relay, state koneksi, dan alur persetujuan PWA. Kegiatan ini tetap berupa validasi sampai implementasi disetujui pendiri.
+
+## Fase 2 — Arsitektur dan Validasi Teknis
+
+Tujuan yang diusulkan:
+
+- Bandingkan opsi arsitektur dan deployment.
+- Evaluasi kandidat teknologi dan lisensi.
+- Buat prototipe hanya untuk asumsi paling berisiko.
+- Tetapkan kontrak identitas, izin, data, memori, agent, dan integrasi.
+- Susun strategi pengujian dan evaluasi.
+
+Kriteria keluar: keputusan arsitektur dan rencana implementasi disetujui.
+
+Paket dokumen fase ini meliputi spesifikasi connector, relay/enkripsi, state koneksi, PWA/persetujuan, model ancaman, rekomendasi stack, tes validasi, dan rencana implementasi. Tes validasi diperlukan sebelum Fase 3.
+
+## Fase 3 — Implementasi MVP
+
+Tujuan yang diusulkan:
+
+- Bangun alur sempit yang disetujui.
+- Implementasikan keamanan dan observabilitas bersamaan dengan fitur.
+- Uji kegagalan, pemulihan, dan batas izin.
+- Dokumentasikan alur kerja kontributor dan operator.
+
+Kriteria keluar: MVP tervalidasi secara internal dan memenuhi kriteria penerimaan.
+
+## Fase 4 — Pilot Terkendali
+
+Tujuan yang diusulkan:
+
+- Uji dengan kelompok pengguna terbatas.
+- Ukur kegunaan, kepercayaan, keselamatan, keandalan, dan berkurangnya kesalahan berulang.
+- Koreksi asumsi produk serta arsitektur.
+- Siapkan proses dukungan dan insiden.
+
+Kriteria keluar: bukti untuk iterasi, perluasan, atau perancangan ulang.
+
+## Fase 5 — Rilis Sumber Terbuka
+
+Tujuan yang diusulkan:
+
+- Finalkan lisensi, tata kelola, panduan kontribusi, kode etik, dan kebijakan keamanan.
+- Siapkan proses setup, rilis, dan pembaruan yang dapat direproduksi.
+- Publikasikan batasan dan roadmap secara transparan.
+
+## Perluasan setelahnya
+
+Modul, klien, penyedia, plugin, kecerdasan proaktif, dan kemampuan otonom ditambahkan bertahap berdasarkan kebutuhan tervalidasi dan kematangan keamanan.
+
+Tanggal, nama rilis, anggota tim, pendanaan, dan milestone tetap masih **TBD**.
+

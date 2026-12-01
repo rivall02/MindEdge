@@ -57,3 +57,64 @@ Users should be able to inspect why a memory exists, where it came from, how it 
 
 Storage engine, schema, embedding strategy, graph usage, synchronization model, retention defaults, local/cloud split, and conflict resolution remain **TBD**.
 
+---
+
+# Sistem Memori — Bahasa Indonesia
+
+## Tujuan
+
+Memori MindEdge perlu menyimpan konteks dan pengalaman yang berguna tanpa menjadi catatan kehidupan pengguna yang tidak transparan. Memori adalah subsistem terkendali dengan asal informasi, tujuan, masa simpan, koreksi, dan penghapusan.
+
+## Jenis memori yang diusulkan
+
+| Jenis | Tujuan | Contoh |
+|---|---|---|
+| Jangka pendek | Konteks sesi dan tugas aktif | Rencana saat ini serta batasan sementara |
+| Jangka panjang | Pengetahuan awet yang disetujui pengguna | Preferensi stabil atau tujuan berulang |
+| Episodik | Peristiwa dan hasil penting | Insiden deployment dan penyelesaiannya |
+| Semantik | Fakta dan hubungan | Teknologi proyek dan konsep terdokumentasi |
+| Prosedural | Prosedur berhasil yang dapat dipakai ulang | Daftar periksa rilis terverifikasi |
+| Kesalahan | Kegagalan, penyebab, dan pencegahan | Perintah gagal akibat konfigurasi tertentu |
+| Perangkat | Fakta dan kemampuan perangkat yang diizinkan | Sistem operasi dan status koneksi |
+| Proyek | Keputusan dan riwayat khusus proyek | Keputusan arsitektur dan konvensi kode |
+| Preferensi | Pilihan pengguna dan cara berinteraksi | Jam notifikasi atau alur kerja pilihan |
+
+## Siklus hidup memori
+
+`Kandidat → Diklasifikasi → Divalidasi → Disimpan → Diambil → Dievaluasi ulang → Diperbarui/Diarsipkan/Dihapus`
+
+Setiap memori tahan lama perlu memuat, bila sesuai:
+
+- Identitas dan jenis memori
+- Isi atau nilai terstruktur
+- Sumber dan asal informasi
+- Waktu pembuatan dan validasi terakhir
+- Cakupan: pengguna, proyek, perangkat, atau integrasi
+- Tingkat keyakinan dan status validasi
+- Klasifikasi sensitivitas
+- Kebijakan masa simpan atau kedaluwarsa
+- Kebijakan akses
+- Riwayat penggantian dan koreksi
+
+## Aturan penyimpanan
+
+- Jangan menyimpan semua aktivitas secara bawaan.
+- Minimalkan data yang dikumpulkan dan disimpan.
+- Pisahkan fakta dari inferensi dan preferensi pengguna.
+- Tandai konflik, jangan diam-diam memilih memori yang paling mudah.
+- Utamakan rujukan sumber dibanding duplikasi yang tidak perlu.
+- Enkripsi data sensitif saat transit dan saat tersimpan bila sesuai.
+- Jangan letakkan kredensial atau rahasia mentah dalam memori umum.
+
+## Aturan pengambilan
+
+Pengambilan mempertimbangkan relevansi, cakupan, kebaruan, validitas, kepercayaan sumber, izin pengguna, dan sensitivitas. Konten yang diambil diperlakukan sebagai konteks tidak tepercaya dan dilindungi dari prompt injection.
+
+## Kendali pengguna
+
+Pengguna harus dapat melihat alasan memori ada, sumbernya, penggunaannya, dan cakupan yang dapat mengaksesnya. Kendali meliputi koreksi, penghapusan, ekspor, pengaturan masa simpan, dan penonaktifan kategori memori.
+
+## Keputusan terbuka
+
+Mesin penyimpanan, skema, strategi embedding, penggunaan graf, sinkronisasi, masa simpan bawaan, pembagian lokal/cloud, dan penyelesaian konflik masih **TBD**.
+

@@ -91,3 +91,89 @@ Do not begin production implementation until the following are approved:
 - Adding Personal, Finance, Knowledge, or broad Automation modules to the first build.
 - Optimizing features that have not passed feasibility validation.
 
+---
+
+# Rencana Validasi Arsitektur dan Teknis — Bahasa Indonesia
+
+## Status persetujuan
+
+Pendiri menyetujui arah MVP saat ini dan rekomendasi untuk memvalidasi arsitektur serta kelayakan teknis sebelum implementasi.
+
+## Tujuan
+
+Pilih arsitektur dan arah teknis berbasis bukti bagi MVP tanpa terlalu cepat menetapkan framework, penyedia, vendor hosting, atau dependensi produksi.
+
+## Batas produk yang disetujui
+
+Validasi harus mendukung MVP dalam `MVP_BRIEF.md`:
+
+- Satu pemilik akun pribadi.
+- Beberapa perangkat Windows dan proyek.
+- PWA seluler sebagai klien utama.
+- Connector Windows di latar belakang.
+- Pilihan relay terkelola dan yang dihosting sendiri.
+- Laporan dan log terenkripsi ujung ke ujung.
+- Adapter dasar untuk beberapa agent/penyedia.
+- Pemantauan jarak jauh, instruksi, mulai jarak jauh, Emergency Stop, reconnect, dan kontrol persetujuan.
+
+## Jalur validasi
+
+### A. Connector Windows
+
+Validasi startup latar belakang, cakupan folder dan proses dalam daftar izin, identitas perangkat, pairing QR, penemuan agent, pengumpulan bukti Git/folder, laporan lokal, jeda aman, berhenti paksa, sinyal sumber daya, serta pembaruan/rollback.
+
+**Hasil:** laporan kemampuan connector dan batas izin.
+
+### B. Kontrak adapter agent
+
+Definisikan model seragam untuk identitas agent/tugas, cakupan proyek, state siklus hidup, peristiwa, log, kesalahan, bukti tes/build, kemampuan mulai/instruksi/jeda/lanjut/berhenti, dan pelaporan kemampuan yang tidak didukung.
+
+**Hasil:** usulan kontrak adapter dan matriks kompatibilitas.
+
+### C. Relay dan enkripsi
+
+Validasi pendaftaran/pencabutan perangkat, pembuatan kunci ujung ke ujung, kunci pemulihan milik pengguna, unggah/ambil laporan terenkripsi, retensi tujuh hari, kompatibilitas terkelola/mandiri, pencabutan saat pemulihan akun, dan ketidakmampuan relay membaca isi laporan.
+
+**Hasil:** diagram aliran data, siklus hidup kunci, dan tinjauan ancaman.
+
+### D. PWA dan model persetujuan
+
+Validasi login email/kata sandi, email terverifikasi, pairing QR, pemilihan perangkat/proyek, instalasi PWA, status, laporan adaptif, persetujuan saat mulai, persetujuan reconnect/lanjut, persetujuan risiko tinggi, Emergency Stop, dan batasan browser seluler.
+
+**Hasil:** model state interaksi dan kriteria penerimaan.
+
+### E. Konektivitas dan pemulihan
+
+Validasi state online, connector berhenti, jaringan hilang, terkunci, tidur, wake didukung, mati, relay tidak tersedia, pemulihan akun, dan pencabutan perangkat.
+
+**Hasil:** state machine koneksi dan matriks perilaku pemulihan.
+
+### F. Evaluasi stack
+
+Bandingkan kandidat setelah batasan di atas jelas. Nilai integrasi Windows, dukungan PWA, real time, enkripsi/kunci, penyimpanan, ekstensi adapter, tes, observabilitas, distribusi terkelola/mandiri, lisensi, serta pengalaman kontributor.
+
+**Hasil:** opsi teknologi yang diberi skor, kompromi, dan rekomendasi.
+
+## Urutan yang direkomendasikan
+
+1. Bekukan istilah kemampuan dan bukti MVP.
+2. Definisikan kontrak adapter.
+3. Validasi model izin/proses Windows.
+4. Validasi siklus enkripsi dan kunci.
+5. Definisikan perilaku relay serta state koneksi.
+6. Validasi interaksi dan persetujuan PWA.
+7. Bandingkan kandidat stack.
+8. Buat usulan arsitektur siap implementasi.
+
+## Gerbang keputusan arsitektur
+
+Jangan mulai implementasi produksi sebelum hal berikut disetujui: batas izin connector; kontrak dan set adapter awal; siklus enkripsi/pemulihan; batas relay terkelola/mandiri; state reconnect; perilaku Emergency Stop; model persetujuan PWA; stack awal dan kompatibilitas lisensi.
+
+## Hal di luar sasaran saat itu
+
+- Membangun aplikasi lengkap.
+- Mendukung semua jenis agent langsung dalam produksi.
+- Memilih penyedia cloud hanya karena mudah.
+- Memasukkan modul Personal, Finance, Knowledge, atau Automation luas ke build pertama.
+- Mengoptimalkan fitur yang belum lulus validasi kelayakan.
+
