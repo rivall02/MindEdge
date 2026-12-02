@@ -4,7 +4,7 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-mindedge}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-mindedge_secret}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set a unique POSTGRES_PASSWORD in the Compose environment}
       POSTGRES_DB: ${POSTGRES_DB:-mindedge}
     volumes:
       - mindedge-postgres-data:/var/lib/postgresql/data
@@ -25,13 +25,19 @@ services:
       postgres:
         condition: service_healthy
     environment:
-      DATABASE_URL: postgres://${POSTGRES_USER:-mindedge}:${POSTGRES_PASSWORD:-mindedge_secret}@postgres:5432/${POSTGRES_DB:-mindedge}
-      MINDEDGE_ALLOWED_ORIGIN: ${MINDEDGE_ALLOWED_ORIGIN:-http://localhost:4173}
+      DATABASE_URL: postgres://${POSTGRES_USER:-mindedge}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-mindedge}
+      MINDEDGE_ALLOWED_ORIGIN: ${MINDEDGE_ALLOWED_ORIGIN:?Set the HTTPS PWA origin}
+      MINDEDGE_PUBLIC_APP_URL: ${MINDEDGE_PUBLIC_APP_URL:-}
+      MINDEDGE_EMAIL_FROM: ${MINDEDGE_EMAIL_FROM:-}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      RESEND_WEBHOOK_SECRET: ${RESEND_WEBHOOK_SECRET:-}
       MINDEDGE_TOKEN_DELIVERY_URL: ${MINDEDGE_TOKEN_DELIVERY_URL:-}
       MINDEDGE_NOTIFICATION_WEBHOOK: ${MINDEDGE_NOTIFICATION_WEBHOOK:-}
       MINDEDGE_NOTIFICATION_TOKEN: ${MINDEDGE_NOTIFICATION_TOKEN:-}
       MINDEDGE_WAKE_WEBHOOK: ${MINDEDGE_WAKE_WEBHOOK:-}
       MINDEDGE_WAKE_TOKEN: ${MINDEDGE_WAKE_TOKEN:-}
+      MINDEDGE_OPERATOR_ALERT_WEBHOOK: ${MINDEDGE_OPERATOR_ALERT_WEBHOOK:-}
+      MINDEDGE_OPERATOR_ALERT_TOKEN: ${MINDEDGE_OPERATOR_ALERT_TOKEN:-}
     ports:
       - "127.0.0.1:8787:8787"
     volumes:
