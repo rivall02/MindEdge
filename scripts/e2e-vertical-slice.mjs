@@ -51,8 +51,12 @@ try {
   await connector('register-project', 'mindedge-e2e', projectDirectory)
   const testAgent = join(workspace, 'apps', 'windows-connector', 'tests', 'MindEdge.Connector.TestAgent', 'bin', 'Debug', 'net10.0', 'MindEdge.Connector.TestAgent.exe')
   await connector('configure-adapter', 'mindedge-e2e', 'adapter_e2e_agent', testAgent)
+  const reportStartedAt = performance.now()
   await connector('send-report', 'mindedge-e2e')
   let reports = await readReports(completion.clientToken, envelopeKey)
+  const localReportLatencyMs = Math.round(performance.now() - reportStartedAt)
+  assert.ok(localReportLatencyMs < 30_000, `Local report delivery exceeded 30 seconds: ${localReportLatencyMs} ms`)
+  console.log(`E2E: local encrypted report delivery ${localReportLatencyMs} ms`)
   assert.equal(reports.some((report) => report.project_id === 'mindedge-e2e'), true)
   assert.equal(reports.some((report) => report.adapter_id === 'adapter_e2e_agent'), true)
 
