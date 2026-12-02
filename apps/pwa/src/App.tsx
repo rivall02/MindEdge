@@ -398,7 +398,7 @@ export default function App() {
 
             <section className="glass-card instruction-card reveal">
               <GlassReflection />
-              <div className="section-heading"><h2>{t('Start a test agent')}</h2><span>{t('PIN or biometric approval required')}</span></div>
+              <div className="section-heading"><h2>{t('Start a test agent')}</h2><span>{t('Local PIN or biometric check')}</span></div>
               {!testAdapterReady && <p className="setup-hint">{t('To try this, configure the test adapter on Windows and send a new report first.')}</p>}
               <form onSubmit={startWithInstruction}>
                 <label className="sr-only" htmlFor="instruction">{t('Task for the test agent')}</label>
@@ -440,9 +440,8 @@ export default function App() {
             <section className="glass-card approval-card reveal">
               <GlassReflection />
               <h2>{t('Approval boundary')}</h2>
-              <p>{t('Start, pause, resume, and force stop require your device biometric or PIN.')}</p>
-              <span className="risk-label">{t('No pending request')}</span>
-              <div className="button-row"><button className="secondary-button approval-info" type="button" disabled>{t('Protected')} <ShieldCheck aria-hidden="true" /></button></div>
+              <p>{t('PIN or biometric checking is local and experimental. The relay and connector do not yet verify cryptographic approval proof.')}</p>
+              <span className="risk-label">{t('Experimental remote control')}</span>
             </section>
 
             <section className="glass-card controls-card reveal">
