@@ -17,12 +17,26 @@ try {
     if (-not (Test-Path -LiteralPath $exe)) { throw 'Published connector executable was not found.' }
     Set-AuthenticodeSignature -FilePath $exe -Certificate $certificate -TimestampServer 'http://timestamp.digicert.com' | Out-Null
     if ((Get-AuthenticodeSignature -FilePath $exe).Status -ne 'Valid') { throw 'Published executable signature did not validate.' }
-    Copy-Item (Join-Path $PSScriptRoot 'install-release.ps1') $output
-    Get-ChildItem $output -File -Filter '*.ps1' | ForEach-Object {
+    foreach ($scriptName in @('install-release.ps1', 'disable-connector.ps1', 'uninstall-release.ps1')) {
+        Copy-Item (Join-Path $PSScriptRoot $scriptName) $output
+    }
+    $escapeData = { param([string] $Value) $Value.Replace("'", "''") }
+    $manifestPath = Join-Path $output 'release-manifest.psd1'
+    $payloadHash = (Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash
+    @"
+@{
+    Version = '$(& $escapeData $Version)'
+    Publisher = '$(& $escapeData $certificate.GetNameInfo('SimpleName', $false))'
+    Thumbprint = '$($certificate.Thumbprint)'
+    Architecture = 'win-x64'
+    SignedAt = '$((Get-Date).ToUniversalTime().ToString('o'))'
+    PayloadSha256 = '$payloadHash'
+}
+"@ | Set-Content -LiteralPath $manifestPath -Encoding utf8
+    Get-ChildItem $output -File | Where-Object { $_.Extension -in @('.ps1', '.psd1') } | ForEach-Object {
         Set-AuthenticodeSignature -FilePath $_.FullName -Certificate $certificate -TimestampServer 'http://timestamp.digicert.com' | Out-Null
         if ((Get-AuthenticodeSignature -FilePath $_.FullName).Status -ne 'Valid') { throw "Signature validation failed: $($_.Name)" }
     }
-    [ordered]@{ version = $Version; publisher = $certificate.GetNameInfo('SimpleName', $false); thumbprint = $certificate.Thumbprint; architecture = 'win-x64'; signed_at = (Get-Date).ToUniversalTime().ToString('o') } | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $output 'release-manifest.json') -Encoding utf8
 } catch {
     Remove-Item -LiteralPath $output -Recurse -Force -ErrorAction SilentlyContinue
     throw
