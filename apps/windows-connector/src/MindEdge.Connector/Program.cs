@@ -332,6 +332,11 @@ async Task SendGuardReportAsync(ResourceGuardEvent guardEvent, EndpointTrust tru
     };
     var now = DateTimeOffset.UtcNow;
     await relay.SendEnvelopeAsync(trust, EnvelopeCrypto.Encrypt(report, trust, "report", now, now.AddDays(7)), cancellationToken);
+    try { await relay.SendAttentionAsync(trust, cancellationToken); }
+    catch (Exception exception) when (exception is HttpRequestException or RelayRequestException)
+    {
+        Console.Error.WriteLine("Generic attention alert could not be submitted.");
+    }
     await SendRecoveryCopyAsync(report, trust, now, cancellationToken);
 }
 

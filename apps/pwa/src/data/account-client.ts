@@ -7,6 +7,12 @@ export interface AccountSession {
   relayUrl: string
 }
 
+export type NotificationChannel = 'telegram' | 'whatsapp'
+export interface NotificationPreference {
+  channel: NotificationChannel | null
+  available_channels: NotificationChannel[]
+}
+
 export class AccountClient {
   readonly #baseUrl: string
 
@@ -61,6 +67,21 @@ export class AccountClient {
     return body.messages as EncryptedEnvelope[]
   }
 
+  async notificationPreference(session: AccountSession, channel?: NotificationChannel | null, signal?: AbortSignal): Promise<NotificationPreference> {
+    const response = await fetch(`${this.#baseUrl}/v1/notification-preference`, {
+      method: channel === undefined ? 'GET' : 'PUT',
+      headers: { authorization: `Bearer ${session.sessionToken}`, 'content-type': 'application/json' },
+      ...(channel === undefined ? {} : { body: JSON.stringify({ channel }) }),
+      cache: 'no-store', signal,
+    })
+    if (!response.ok) throw await AccountClientError.fromResponse(response)
+    const body = await response.json() as NotificationPreference
+    if ((body.channel !== null && body.channel !== 'telegram' && body.channel !== 'whatsapp') ||
+        !Array.isArray(body.available_channels) || body.available_channels.some((item) => item !== 'telegram' && item !== 'whatsapp'))
+      throw new AccountClientError('The relay returned invalid notification settings.', 'invalid_response')
+    return body
+  }
+
   #post(path: string, body: unknown, signal?: AbortSignal): Promise<Response> {
     return fetch(`${this.#baseUrl}${path}`, {
       method: 'POST',
@@ -83,6 +104,7 @@ export class AccountClientError extends Error {
     if (body.error === 'email_not_verified') return new AccountClientError('Verify your email before signing in.', body.error)
     if (body.error === 'authentication_failed') return new AccountClientError('Email or password is incorrect.', body.error)
     if (body.error === 'account_exists') return new AccountClientError('An account already exists for this email.', body.error)
+    if (body.error === 'channel_unavailable') return new AccountClientError('That messaging channel is not configured on this relay.', body.error)
     if (response.status === 429) return new AccountClientError('Too many attempts. Wait briefly, then try again.', 'rate_limited')
     if (response.status >= 500) return new AccountClientError('The relay is unavailable. Check the address and try again.', 'relay_unavailable')
     return new AccountClientError('The request could not be completed. Review the details and try again.', body.error ?? 'request_failed')

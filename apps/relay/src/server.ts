@@ -7,6 +7,7 @@ import { PostgresAccountStore } from './postgres/postgres-account-store.js'
 import { deliverOperationalAlert, type OperationalAlertSink } from './operational-monitor.js'
 import { WebhookVerificationError } from './email-delivery.js'
 import { cursorFor, RealtimeHub } from './realtime.js'
+import type { NotificationChannel, NotificationPreferenceStore } from './notification-preferences.js'
 
 const maximumBodyBytes = 256 * 1024
 
@@ -26,7 +27,10 @@ export interface RelayServerOptions {
   tokenDelivery?: TokenDelivery
   allowedOrigin?: string
   trustProxy?: boolean
-  notifications?: NotificationSink
+  /** Only the configured personal account may choose a provider destination on this relay. */
+  notificationAccountId?: string
+  notificationPreferences?: NotificationPreferenceStore
+  notificationProviders?: Partial<Record<NotificationChannel, NotificationSink>>
   wake?: WakeSink
   /**
    * Optional durable rate limiter. When omitted, an in-process FixedWindowRateLimiter
@@ -94,6 +98,19 @@ export function createRelayServer(options: RelayServerOptions): Server {
   const syncLimiter = new FixedWindowRateLimiter()
   const audit: AuditLog = options.auditLog ?? new NullAuditLog()
   const realtime = new RealtimeHub(options.store, (endpointId) => options.authenticator.accountForEndpoint(endpointId))
+  const lastAttentionAt = new Map<string, number>()
+  async function dispatchAttention(endpointId: string): Promise<void> {
+    const accountId = await options.authenticator.accountForEndpoint(endpointId)
+    if (!accountId || accountId !== options.notificationAccountId) return
+    const channel = await options.notificationPreferences?.get(accountId)
+    const provider = channel ? options.notificationProviders?.[channel] : undefined
+    if (!provider) return
+    const now = Date.now()
+    if (now - (lastAttentionAt.get(accountId) ?? 0) < 5 * 60_000) return
+    lastAttentionAt.set(accountId, now)
+    void Promise.resolve().then(() => provider.notify({ endpointId, kind: 'attention_required' }))
+      .catch(() => { console.warn('Generic notification delivery failed.') })
+  }
   async function enforceQuota(scopeKey: string, limit: number, windowMs: number, actorType: 'ip' | 'account' | 'endpoint', actorId: string, response: ServerResponse, path: string): Promise<boolean> {
     const allowed = options.rateLimiter
       ? await options.rateLimiter.take(scopeKey, limit, windowMs)
@@ -121,7 +138,7 @@ export function createRelayServer(options: RelayServerOptions): Server {
     const clientIp = extractClientIp(request, options.trustProxy)
     const anonymous = anonymiseIp(clientIp)
 
-    const sensitive = path === '/v1/sessions' || path.startsWith('/v1/recovery') || path.startsWith('/v1/accounts')
+    const sensitive = path === '/v1/sessions' || path.startsWith('/v1/recovery') || path.startsWith('/v1/accounts') || path === '/v1/notification-preference'
     const limit = sensitive ? 10 : 120
     const windowMs = sensitive ? 15 * 60_000 : 60_000
     const scopeKey = `${anonymous}:${path}`
@@ -143,7 +160,7 @@ export function createRelayServer(options: RelayServerOptions): Server {
         return
       }
       if (!await enforceQuota(`endpoint:${endpointId}`, 600, 60_000, 'endpoint', endpointId, response, path)) return
-      await routeAuthenticated(request, response, endpointId, options, audit, anonymous, realtime)
+      await routeAuthenticated(request, response, endpointId, options, audit, anonymous, realtime, dispatchAttention)
     } catch (error) {
       if (error instanceof RequestBodyError) writeJson(response, error.statusCode, { error: error.code })
       else if (error instanceof AccountConflictError) writeJson(response, 409, { error: 'account_exists' })
@@ -206,6 +223,30 @@ async function routePublic(
   const anonymous = anonymiseIp(clientIp)
   const { accounts, pairing, tokenDelivery } = options
 
+  if ((request.method === 'GET' || request.method === 'PUT') && path === '/v1/notification-preference' && accounts) {
+    const accountId = await authenticateAccount(request, accounts)
+    if (!await enforceQuota(`account:${accountId}`, 120, 15 * 60_000, 'account', accountId, response, path)) return true
+    const available = accountId === options.notificationAccountId
+      ? (['telegram', 'whatsapp'] as const).filter((channel) => !!options.notificationProviders?.[channel]) : []
+    const preferences = options.notificationPreferences
+    if (request.method === 'PUT') {
+      const body = requireRecord(await readJsonBody(request))
+      const channel = body.channel
+      if (channel !== null && channel !== 'telegram' && channel !== 'whatsapp') throw new TypeError('Invalid notification channel.')
+      if (channel !== null && !available.includes(channel)) {
+        writeJson(response, 422, { error: 'channel_unavailable' })
+        return true
+      }
+      if (!preferences) {
+        writeJson(response, 503, { error: 'notifications_unavailable' })
+        return true
+      }
+      await preferences.set(accountId, channel)
+    }
+    writeJson(response, 200, { channel: preferences ? await preferences.get(accountId) : null, available_channels: available })
+    return true
+  }
+
   if (request.method === 'POST' && path === '/v1/email-events/resend' && options.emailEvents) {
     await options.emailEvents.handle(await readRawBody(request), request.headers)
     response.writeHead(204).end()
@@ -260,6 +301,7 @@ async function routePublic(
       ? await accounts.recoverAccount(requireString(body.token), requireString(body.password))
       : (await accounts.completeRecovery(requireString(body.token), requireString(body.password))).accountId
     realtime.revokeAccount(accountId)
+    await options.notificationPreferences?.set(accountId, null)
     await audit.record({ event_type: 'recovery_completed', actor_type: 'ip', client_ip: anonymous })
     await audit.record({ event_type: 'endpoint_revoked', actor_type: 'account', actor_id: accountId, client_ip: anonymous, details: { reason: 'account_recovery' } })
     response.writeHead(204).end()
@@ -342,10 +384,17 @@ async function routeAuthenticated(
   audit: AuditLog,
   anonymousIp: string,
   realtime: RealtimeHub,
+  dispatchAttention: (endpointId: string) => Promise<void>,
 ): Promise<void> {
-  const { store, authenticator, notifications, wake } = options
+  const { store, authenticator, wake } = options
   const url = new URL(request.url ?? '/', 'http://relay.local')
   const wakeMatch = request.method === 'POST' && url.pathname.match(/^\/v1\/wake\/([A-Za-z0-9_-]{1,128})$/u)
+  if (request.method === 'POST' && url.pathname === '/v1/attention') {
+    if ((await readRawBody(request)).length !== 0) throw new TypeError('Attention trigger must contain no project content.')
+    await dispatchAttention(endpointId)
+    writeJson(response, 202, { accepted: true })
+    return
+  }
   if (request.method === 'POST' && url.pathname === '/v1/endpoints/revoke') {
     const body = requireRecord(await readJsonBody(request))
     const target = requireString(body.endpoint_id)
@@ -404,11 +453,6 @@ async function routeAuthenticated(
     await realtime.notify(stored.recipient_endpoint_id)
     if (stored.message_type_class === 'instruction' || stored.message_type_class === 'approval') {
       await audit.record({ event_type: 'control_action', actor_type: 'endpoint', actor_id: endpointId, client_ip: anonymousIp, details: { message_class: stored.message_type_class, recipient_endpoint_id: stored.recipient_endpoint_id } })
-    }
-    if (stored.message_type_class === 'approval') {
-      if (notifications) void Promise.resolve()
-        .then(() => notifications.notify({ endpointId: stored.recipient_endpoint_id, kind: 'attention_required' }))
-        .catch(() => { console.warn('Generic notification delivery failed.') })
     }
     writeJson(response, 202, { message_id: stored.message_id })
     return
@@ -543,7 +587,7 @@ function applyHeaders(response: ServerResponse, allowedOrigin?: string): void {
   if (allowedOrigin) {
     response.setHeader('access-control-allow-origin', allowedOrigin)
     response.setHeader('access-control-allow-headers', 'authorization, content-type')
-    response.setHeader('access-control-allow-methods', 'GET, POST, DELETE, OPTIONS')
+    response.setHeader('access-control-allow-methods', 'GET, POST, PUT, DELETE, OPTIONS')
     response.setHeader('vary', 'origin')
   }
 }

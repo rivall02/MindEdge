@@ -7,6 +7,7 @@ import {
   createRelayServer,
   EndpointAuthenticator,
   InMemoryRelayStore,
+  LocalNotificationPreferenceStore,
   PairingService,
   ResendTokenDelivery,
 } from '../dist/index.js'
@@ -58,15 +59,26 @@ test('authenticates sender, routes to recipient, and supports recipient deletion
   })
 })
 
-test('stalled notification delivery cannot block an encrypted approval receipt', { timeout: 3_000 }, async () => {
+test('stalled notification delivery cannot block an attention receipt', { timeout: 3_000 }, async () => {
+  const auth = new EndpointAuthenticator()
+  auth.register('device_laptop', senderToken, 'account_owner')
+  auth.register('pwa_phone', recipientToken, 'account_owner')
+  const preferences = new LocalNotificationPreferenceStore()
+  await preferences.set('account_owner', 'telegram')
   await withServer(async (baseUrl) => {
-    const response = await fetch(`${baseUrl}/v1/messages`, {
+    const response = await fetch(`${baseUrl}/v1/attention`, {
+      method: 'POST',
+      headers: { authorization: `Bearer ${senderToken}` },
+    })
+    assert.equal(response.status, 202)
+    const control = await fetch(`${baseUrl}/v1/messages`, {
       method: 'POST',
       headers: { authorization: `Bearer ${senderToken}`, 'content-type': 'application/json' },
       body: JSON.stringify(envelope({ message_id: 'message_approval_01', message_type_class: 'approval', expires_at: '2026-11-30T04:40:00.000Z' })),
     })
-    assert.equal(response.status, 202)
-  }, { notifications: { notify: () => new Promise(() => {}) } })
+    assert.equal(control.status, 202)
+  }, { authenticator: auth, notificationAccountId: 'account_owner', notificationPreferences: preferences,
+    notificationProviders: { telegram: { notify: () => new Promise(() => {}) } } })
 })
 
 test('revokes only endpoints in the authenticated account', async () => {
@@ -183,6 +195,7 @@ test('completes provider-backed verification, recovery revocation, and re-pairin
   const endpointAuth = new EndpointAuthenticator()
   const accounts = new AccountService(undefined, (accountId) => endpointAuth.revokeAccount(accountId))
   const pairing = new PairingService(endpointAuth)
+  const notificationPreferences = new LocalNotificationPreferenceStore()
   const delivered = []
   const tokenDelivery = new ResendTokenDelivery({
     apiKey: 're_test',
@@ -214,6 +227,7 @@ test('completes provider-backed verification, recovery revocation, and re-pairin
     })
     const session = await login.json()
     assert.equal(login.status, 200)
+    await notificationPreferences.set(session.account_id, 'telegram')
 
     const started = await fetch(`${baseUrl}/v1/pairing/start`, {
       method: 'POST', headers: { 'content-type': 'application/json' },
@@ -261,6 +275,7 @@ test('completes provider-backed verification, recovery revocation, and re-pairin
       body: JSON.stringify({ token: recoveryToken, password: 'a-new-strong-password-456' }),
     })).status, 204)
     assert.equal((await socketClosed)[0], 1008)
+    assert.equal(await notificationPreferences.get(session.account_id), null)
     assert.equal(endpointAuth.authenticate(`Bearer ${deviceCredentials.deviceToken}`), null)
     assert.equal(endpointAuth.authenticate(`Bearer ${clientCredentials.clientToken}`), null)
 
@@ -279,7 +294,7 @@ test('completes provider-backed verification, recovery revocation, and re-pairin
       method: 'POST', headers: { authorization: `Bearer ${newSession.session_token}`, 'content-type': 'application/json' },
       body: JSON.stringify({ pairing_id: newChallenge.pairingId, secret: newChallenge.secret, client_public_key: 'D'.repeat(120) }),
     })).status, 200)
-  }, { authenticator: endpointAuth, accounts, pairing, tokenDelivery })
+  }, { authenticator: endpointAuth, accounts, pairing, tokenDelivery, notificationPreferences })
 })
 
 function tokenFromDeliveredEmail(email, parameter) {

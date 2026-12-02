@@ -44,6 +44,15 @@ public sealed class RelayHttpClient(HttpClient httpClient)
         if (!response.IsSuccessStatusCode) throw await RelayRequestException.CreateAsync(response, cancellationToken);
     }
 
+    public async Task SendAttentionAsync(EndpointTrust trust, CancellationToken cancellationToken = default)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post,
+            new Uri(new Uri(EnsureSlash(trust.RelayUrl)), "v1/attention"));
+        request.Headers.Authorization = new("Bearer", trust.DeviceToken);
+        using var response = await httpClient.SendAsync(request, cancellationToken);
+        if (!response.IsSuccessStatusCode) throw await RelayRequestException.CreateAsync(response, cancellationToken);
+    }
+
     public async Task<IReadOnlyList<EncryptedEnvelope>> LoadInboxAsync(EndpointTrust trust, CancellationToken cancellationToken = default)
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, new Uri(new Uri(EnsureSlash(trust.RelayUrl)), "v1/messages"));

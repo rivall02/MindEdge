@@ -5,9 +5,10 @@ import { AccountService, type AccountServiceState } from './account-service.js'
 import { EndpointAuthenticator, type EndpointAuthState } from './endpoint-authenticator.js'
 import { JsonStateFile } from './json-state-file.js'
 import { PairingService } from './pairing-service.js'
+import { LocalNotificationPreferenceStore, type NotificationPreferenceState, type NotificationPreferenceStore } from './notification-preferences.js'
 import { PersistentRelayStore } from './persistent-relay-store.js'
 import { createRelayServer, type TokenDelivery, type RelayServerOptions } from './server.js'
-import { GenericWebhookNotificationSink } from './notification-sink.js'
+import { TelegramNotificationSink, WhatsAppTemplateNotificationSink } from './notification-sink.js'
 import { WebhookWakeSink } from './wake-sink.js'
 import { RelayOperationalMonitor, WebhookOperationalAlertSink } from './operational-monitor.js'
 import {
@@ -25,6 +26,7 @@ import {
   PostgresAuthenticatorStore,
   PostgresRateLimiter,
   PostgresAuditLog,
+  PostgresNotificationPreferenceStore,
 } from './postgres/index.js'
 
 const dataDirectory = resolve(process.env.MINDEDGE_RELAY_DATA ?? join(process.cwd(), '.mindedge-relay'))
@@ -36,6 +38,7 @@ let accounts: NonNullable<RelayServerOptions['accounts']>
 let pairing: PairingService
 let rateLimiter: RelayServerOptions['rateLimiter']
 let auditLog: RelayServerOptions['auditLog']
+let notificationPreferences: NotificationPreferenceStore
 
 if (process.env.DATABASE_URL) {
   console.log('MindEdge relay: initializing PostgreSQL persistence...')
@@ -50,6 +53,7 @@ if (process.env.DATABASE_URL) {
   pairing = new PairingService(authenticator)
   rateLimiter = new PostgresRateLimiter(dbPool)
   auditLog = new PostgresAuditLog(dbPool)
+  notificationPreferences = new PostgresNotificationPreferenceStore(dbPool)
 } else {
   const endpointFile = new JsonStateFile<EndpointAuthState>(join(dataDirectory, 'endpoints.json'))
   const accountFile = new JsonStateFile<AccountServiceState>(join(dataDirectory, 'accounts.json'))
@@ -57,6 +61,8 @@ if (process.env.DATABASE_URL) {
   accounts = new AccountService(undefined, (accountId) => authenticator.revokeAccount(accountId), accountFile.read(), (state) => accountFile.write(state))
   pairing = new PairingService(authenticator)
   store = new PersistentRelayStore(join(dataDirectory, 'ciphertext-queue.json'))
+  const preferenceFile = new JsonStateFile<NotificationPreferenceState>(join(dataDirectory, 'notification-preferences.json'))
+  notificationPreferences = new LocalNotificationPreferenceStore(preferenceFile.read(), (state) => preferenceFile.write(state))
 }
 
 const emailObserver: EmailDeliveryObserver = auditLog
@@ -66,9 +72,16 @@ const tokenDelivery = createTokenDelivery(dataDirectory, emailObserver)
 const emailEvents = process.env.RESEND_WEBHOOK_SECRET
   ? new ResendWebhookHandler(process.env.RESEND_WEBHOOK_SECRET, emailObserver)
   : undefined
-const notifications = process.env.MINDEDGE_NOTIFICATION_WEBHOOK
-  ? new GenericWebhookNotificationSink(process.env.MINDEDGE_NOTIFICATION_WEBHOOK, process.env.MINDEDGE_NOTIFICATION_TOKEN)
-  : undefined
+const notificationProviders: RelayServerOptions['notificationProviders'] = {}
+if (process.env.MINDEDGE_TELEGRAM_BOT_TOKEN && process.env.MINDEDGE_TELEGRAM_CHAT_ID)
+  notificationProviders.telegram = new TelegramNotificationSink(process.env.MINDEDGE_TELEGRAM_BOT_TOKEN, process.env.MINDEDGE_TELEGRAM_CHAT_ID)
+if (process.env.MINDEDGE_WHATSAPP_ACCESS_TOKEN && process.env.MINDEDGE_WHATSAPP_PHONE_NUMBER_ID &&
+    process.env.MINDEDGE_WHATSAPP_RECIPIENT && process.env.MINDEDGE_WHATSAPP_TEMPLATE_NAME &&
+    process.env.MINDEDGE_WHATSAPP_TEMPLATE_LANGUAGE && process.env.MINDEDGE_WHATSAPP_GRAPH_API_VERSION)
+  notificationProviders.whatsapp = new WhatsAppTemplateNotificationSink(process.env.MINDEDGE_WHATSAPP_ACCESS_TOKEN,
+    process.env.MINDEDGE_WHATSAPP_PHONE_NUMBER_ID, process.env.MINDEDGE_WHATSAPP_RECIPIENT,
+    process.env.MINDEDGE_WHATSAPP_TEMPLATE_NAME, process.env.MINDEDGE_WHATSAPP_TEMPLATE_LANGUAGE,
+    process.env.MINDEDGE_WHATSAPP_GRAPH_API_VERSION)
 const wake = process.env.MINDEDGE_WAKE_WEBHOOK
   ? new WebhookWakeSink(process.env.MINDEDGE_WAKE_WEBHOOK, process.env.MINDEDGE_WAKE_TOKEN)
   : undefined
@@ -82,7 +95,9 @@ const server = createRelayServer({
   accounts,
   pairing,
   tokenDelivery,
-  notifications,
+  notificationAccountId: process.env.MINDEDGE_NOTIFICATION_ACCOUNT_ID,
+  notificationPreferences,
+  notificationProviders,
   wake,
   rateLimiter,
   auditLog,

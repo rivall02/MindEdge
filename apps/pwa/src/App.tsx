@@ -15,6 +15,7 @@ import { Brand } from './components/Brand'
 import { PairingScreen } from './components/PairingScreen'
 import { LanguageSwitch } from './components/LanguageSwitch'
 import { RecoveryKeyPanel } from './components/RecoveryKeyPanel'
+import { NotificationSettings } from './components/NotificationSettings'
 import type { AccountSession } from './data/account-client'
 import type { PairedEndpoint } from './data/pairing-client'
 import { RelayClient, RelayClientError } from './data/relay-client'
@@ -456,6 +457,7 @@ export default function App() {
               <CircleStop aria-hidden="true" />
               <span><strong>{t('Emergency stop')}</strong><small>{t('Ends the active agent process')}</small></span>
             </button>
+            {session !== 'preview' && <NotificationSettings session={session} language={language} />}
           </aside>
         </div>
       </main>

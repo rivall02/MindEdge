@@ -308,6 +308,15 @@ main { grid-column: 2; min-width: 0; padding: 34px 48px 48px; }
 .wake-button { width: 100%; min-height: 38px; margin-top: 14px; border: 1px solid var(--line); border-radius: 9px; background: rgba(255,255,255,.07); color: var(--text); cursor: pointer; }
 .wake-state { display: block; margin-top: 9px; color: var(--muted); line-height: 1.4; }
 .approval-card { min-height: 214px; background: rgba(181, 47, 47, 0.16); border-color: rgba(255, 117, 99, 0.52); }
+.notification-settings { padding: 20px; }
+.notification-settings h2 { margin: 0; font-size: 17px; font-weight: 520; }
+.notification-settings p { margin: 12px 0 0; color: var(--secondary); font-size: 14px; line-height: 1.5; }
+.notification-settings form { display: grid; gap: 10px; margin-top: 18px; }
+.notification-settings label { font-size: 14px; color: var(--text); }
+.notification-settings select { width: 100%; min-height: 44px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; background: #21171c; color: var(--text); }
+.notification-settings select:focus-visible { outline: 3px solid var(--red); outline-offset: 2px; }
+.notification-settings button { min-height: 44px; border: 1px solid var(--line); border-radius: 8px; background: rgba(255, 255, 255, 0.08); color: var(--text); cursor: pointer; }
+.notification-settings button:disabled { opacity: 0.5; cursor: default; }
 .approval-card p { max-width: 290px; margin-top: 16px; }
 .risk-label { display: block; margin-top: 17px; color: #ff7765; font-size: 12px; }
 .button-row { margin-top: 19px; }
