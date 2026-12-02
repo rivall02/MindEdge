@@ -55,12 +55,14 @@ export interface AsyncRelayStore {
 export interface SyncAuthenticator {
   authenticate(authorization: string | undefined): string | null
   accountForEndpoint(endpointId: string): string | null
+  revokeEndpoint?(endpointId: string): boolean
 }
 
 /** Asynchronous authenticator (PostgresAuthenticatorStore). */
 export interface AsyncAuthenticator {
   authenticate(authorization: string | undefined): Promise<string | null>
   accountForEndpoint(endpointId: string): Promise<string | null>
+  revokeEndpoint?(endpointId: string): Promise<boolean>
 }
 
 export interface AsyncRateLimiter {
@@ -344,6 +346,19 @@ async function routeAuthenticated(
   const { store, authenticator, notifications, wake } = options
   const url = new URL(request.url ?? '/', 'http://relay.local')
   const wakeMatch = request.method === 'POST' && url.pathname.match(/^\/v1\/wake\/([A-Za-z0-9_-]{1,128})$/u)
+  if (request.method === 'POST' && url.pathname === '/v1/endpoints/revoke') {
+    const body = requireRecord(await readJsonBody(request))
+    const target = requireString(body.endpoint_id)
+    const accountId = await authenticator.accountForEndpoint(endpointId)
+    if (!accountId || target !== endpointId && await authenticator.accountForEndpoint(target) !== accountId) {
+      writeJson(response, 403, { error: 'target_mismatch' })
+      return
+    }
+    await authenticator.revokeEndpoint?.(target)
+    await audit.record({ event_type: 'endpoint_revoked', actor_type: 'endpoint', actor_id: endpointId, details: { target_endpoint: target, reason: 'local_disable' } })
+    response.writeHead(204).end()
+    return
+  }
   if (request.method === 'POST' && url.pathname === '/v1/realtime-ticket') {
     const body = requireRecord(await readJsonBody(request))
     const cursor = body.cursor === undefined ? undefined : requireString(body.cursor)

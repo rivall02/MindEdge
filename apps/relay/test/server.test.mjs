@@ -58,6 +58,24 @@ test('authenticates sender, routes to recipient, and supports recipient deletion
   })
 })
 
+test('revokes only endpoints in the authenticated account', async () => {
+  const auth = new EndpointAuthenticator()
+  auth.register('device_laptop', senderToken, 'account_one')
+  auth.register('pwa_phone', recipientToken, 'account_one')
+  auth.register('another_account', 'other_token_0123456789abcdef', 'account_two')
+  await withServer(async (baseUrl) => {
+    const request = (endpointId) => fetch(`${baseUrl}/v1/endpoints/revoke`, {
+      method: 'POST', headers: { authorization: `Bearer ${senderToken}`, 'content-type': 'application/json' },
+      body: JSON.stringify({ endpoint_id: endpointId }),
+    })
+    assert.equal((await request('another_account')).status, 403)
+    assert.equal((await request('pwa_phone')).status, 204)
+    assert.equal(auth.authenticate(`Bearer ${recipientToken}`), null)
+    assert.equal((await request('device_laptop')).status, 204)
+    assert.equal(auth.authenticate(`Bearer ${senderToken}`), null)
+  }, { authenticator: auth })
+})
+
 test('authenticates realtime availability, reconciles cursors, and keeps HTTP inbox fallback', { timeout: 5_000 }, async () => {
   await withServer(async (baseUrl) => {
     const initialInbox = await fetch(`${baseUrl}/v1/messages`, {

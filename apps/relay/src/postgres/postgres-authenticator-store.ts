@@ -48,6 +48,14 @@ export class PostgresAuthenticatorStore {
     return res.rowCount ?? 0
   }
 
+  async revokeEndpoint(endpointId: string): Promise<boolean> {
+    const result = await this.#db.query(
+      'UPDATE endpoint_credentials SET revoked = TRUE, revoked_at = NOW() WHERE endpoint_id = $1 AND revoked = FALSE;',
+      [endpointId]
+    )
+    return (result.rowCount ?? 0) > 0
+  }
+
   async accountForEndpoint(endpointId: string): Promise<string | null> {
     const res = await this.#db.query<{ account_id: string | null }>(
       'SELECT account_id FROM endpoint_credentials WHERE endpoint_id = $1 AND revoked = FALSE;',

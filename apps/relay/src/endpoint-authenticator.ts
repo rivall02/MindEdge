@@ -40,6 +40,12 @@ export class EndpointAuthenticator {
     return revoked
   }
 
+  revokeEndpoint(endpointId: string): boolean {
+    const removed = this.#records.delete(endpointId)
+    if (removed) this.#changed()
+    return removed
+  }
+
   accountForEndpoint(endpointId: string): string | null {
     return this.#records.get(endpointId)?.accountId ?? null
   }

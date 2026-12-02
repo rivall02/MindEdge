@@ -189,7 +189,7 @@ export class RelayClientError extends Error {
   }
 
   static fromStatus(status: number): RelayClientError {
-    if (status === 401) return new RelayClientError('Your session expired. Sign in again.', 'unauthorized')
+    if (status === 401) return new RelayClientError('This paired endpoint was revoked. Pair again.', 'unauthorized')
     if (status === 403) return new RelayClientError('This endpoint is not allowed to read the inbox.', 'forbidden')
     if (status === 429) return new RelayClientError('Too many requests. Wait briefly, then retry.', 'rate_limited')
     if (status >= 500) return new RelayClientError('The relay is temporarily unavailable. Cached reports remain readable.', 'relay_unavailable')

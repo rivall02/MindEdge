@@ -133,10 +133,16 @@ try
         }
         case ["disable"]:
         {
+            var trust = await endpointTrustStore.LoadAsync();
+            if (trust is not null)
+            {
+                await relay.RevokeEndpointAsync(trust, trust.ClientEndpointId);
+                await relay.RevokeEndpointAsync(trust, trust.DeviceEndpointId);
+            }
             endpointTrustStore.Delete();
             pendingPairingStore.Delete();
             recoveryKeyStore.Delete();
-            WriteJson(new { connector_state = "disabled_and_local_trust_revoked", polling = false, paired_credentials_removed = true, relay_revocation = "not_confirmed; revoke this device in the account or re-pair after enabling" });
+            WriteJson(new { connector_state = "disabled_and_revoked", polling = false, paired_credentials_removed = true, relay_revocation = trust is null ? "not_paired" : "confirmed" });
             return 0;
         }
         case ["send-report", var projectId]:

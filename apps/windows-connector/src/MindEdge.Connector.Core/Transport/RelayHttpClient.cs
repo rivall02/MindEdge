@@ -88,6 +88,18 @@ public sealed class RelayHttpClient(HttpClient httpClient)
             throw await RelayRequestException.CreateAsync(response, cancellationToken);
     }
 
+    public async Task RevokeEndpointAsync(EndpointTrust trust, string endpointId, CancellationToken cancellationToken = default)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(new Uri(EnsureSlash(trust.RelayUrl)), "v1/endpoints/revoke"))
+        {
+            Content = JsonContent.Create(new { endpoint_id = endpointId }, options: JsonOptions),
+        };
+        request.Headers.Authorization = new("Bearer", trust.DeviceToken);
+        using var response = await httpClient.SendAsync(request, cancellationToken);
+        if (response.StatusCode != System.Net.HttpStatusCode.NoContent)
+            throw await RelayRequestException.CreateAsync(response, cancellationToken);
+    }
+
     private static async Task<T> ReadRequiredAsync<T>(HttpResponseMessage response, CancellationToken cancellationToken)
     {
         if (!response.IsSuccessStatusCode) throw await RelayRequestException.CreateAsync(response, cancellationToken);

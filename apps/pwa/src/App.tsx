@@ -84,7 +84,14 @@ export default function App() {
         const nextReports = await client.loadReports(controller.signal)
         if (nextReports.length > 0) setReports(nextReports)
         setRelayState('live')
-      } catch {
+      } catch (error) {
+        if (error instanceof RelayClientError && error.code === 'unauthorized') {
+          setPairedEndpoints((current) => current.filter((item) => item.clientEndpointId !== pairedEndpoint.clientEndpointId))
+          setSelectedEndpointId(null)
+          setReports([])
+          setRelayState('error')
+          return
+        }
         const cached = await client.loadLatestCachedReport()
         if (cached) { setReports([cached]); setRelayState('cached') }
         else setRelayState('error')
