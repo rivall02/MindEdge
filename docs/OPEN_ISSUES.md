@@ -112,6 +112,8 @@ These are the remaining implementation and validation gaps after the current ver
 
 ## P1 — Integrate opt-in WhatsApp and Telegram generic notifications
 
+**Status:** Closed as GitHub issue #11 after account-scoped opt-in/opt-out UX, Telegram and WhatsApp generic-only adapters, bounded retries, recovery consent reset, throttling, and non-blocking delivery were implemented and covered by relay tests. Live provider-account validation remains a deployment prerequisite, not a claim of this local test suite.
+
 **Problem:** A generic outbound webhook exists, but WhatsApp/Telegram provider adapters, consent UX, retries, and opt-out controls are absent.
 
 **Acceptance criteria:**
