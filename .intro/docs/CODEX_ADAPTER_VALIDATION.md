@@ -4,6 +4,8 @@ Status: experimental evidence, **not a supported MindEdge adapter**.
 
 On 2026-12-02, a controlled Windows probe used locally installed `codex-cli 0.171.0-alpha.13.2`. The command ran in a disposable directory with `exec --ephemeral --ignore-user-config --sandbox read-only --skip-git-repo-check --cd <temporary-directory> --json` and a bounded instruction to reply with one marker without tools or file edits. It exited with code 0 and emitted `thread.started`, `turn.started`, one `agent_message`, and `turn.completed` JSON events. The marker matched the instruction. No project repository was used for this probe.
 
+The reproducible probe is `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/validate-codex-cli.ps1`. It ran successfully on 2026-12-02 with the version above, checks event order, one exact response, no command execution, exit code, time and event-size bounds, and removes the disposable directory. It emits only a capability summary; agent text is kept in memory for validation and never written to a repository file. It consumes a small Codex request when run. A passing probe does not grant MindEdge adapter support.
+
 | Capability | Evidence for this version | MindEdge support |
 | --- | --- | --- |
 | Ordinary noninteractive instruction | One direct CLI probe completed | Not yet integrated |
@@ -22,6 +24,8 @@ The generic executable adapter cannot be considered a Codex adapter: it does not
 Status: bukti eksperimental, **belum menjadi adapter MindEdge yang didukung**.
 
 Pada 2026-12-02, pengujian terbatas di Windows memakai `codex-cli 0.171.0-alpha.13.2` yang terpasang secara lokal. Perintah dijalankan dalam direktori sementara dengan `exec --ephemeral --ignore-user-config --sandbox read-only --skip-git-repo-check --cd <direktori-sementara> --json` dan instruksi terbatas untuk menjawab satu penanda tanpa memakai tool atau mengubah berkas. Proses keluar dengan kode 0 dan menghasilkan event JSON `thread.started`, `turn.started`, satu `agent_message`, dan `turn.completed`. Jawabannya sesuai instruksi. Pengujian ini tidak memakai repository proyek.
+
+Pengujian yang dapat diulang tersedia melalui `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/validate-codex-cli.ps1`. Skrip ini berhasil dijalankan pada 2026-12-02 dengan versi di atas; skrip memeriksa urutan event, satu jawaban tepat, tidak ada eksekusi perintah, kode keluar, batas waktu dan ukuran event, lalu menghapus direktori sementara. Keluaran hanya berupa ringkasan kemampuan; teks agent tetap di memori untuk validasi dan tidak ditulis ke berkas repository. Menjalankannya memakai satu permintaan Codex kecil. Hasil lulus belum berarti adapter MindEdge didukung.
 
 | Kemampuan | Bukti untuk versi ini | Dukungan MindEdge |
 | --- | --- | --- |
