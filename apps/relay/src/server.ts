@@ -113,9 +113,7 @@ export function createRelayServer(options: RelayServerOptions): Server {
       return
     }
     if (request.method === 'GET' && request.url === '/health') {
-      const queueDepth = typeof options.store.size === 'function'
-        ? await options.store.size() : options.store.size
-      writeJson(response, 200, { status: 'ok', queue_depth: queueDepth })
+      writeJson(response, 200, { status: 'ok' })
       return
     }
 

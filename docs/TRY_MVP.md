@@ -26,7 +26,7 @@ $env:MINDEDGE_ALLOWED_ORIGIN = 'http://localhost:5173'
 node apps/relay/dist/run.js
 ```
 
-Keep this terminal open. Check `http://127.0.0.1:8787/health` for `{"status":"ok","queue_depth":0}`. Without `DATABASE_URL`, the relay uses local JSON files for this trial. The development token outbox is `.mindedge/relay/development-token-outbox.jsonl`; it contains one-time verification and recovery secrets. Never commit or share it.
+Keep this terminal open. Check `http://127.0.0.1:8787/health` for `{"status":"ok"}`. Without `DATABASE_URL`, the relay uses local JSON files for this trial. The development token outbox is `.mindedge/relay/development-token-outbox.jsonl`; it contains one-time verification and recovery secrets. Never commit or share it.
 
 ## Start the PWA (terminal 2)
 
@@ -131,7 +131,7 @@ $env:MINDEDGE_ALLOWED_ORIGIN = 'http://localhost:5173'
 node apps/relay/dist/run.js
 ```
 
-Biarkan terminal ini terbuka. Buka `http://127.0.0.1:8787/health`; hasilnya berisi `{"status":"ok","queue_depth":0}`. Tanpa `DATABASE_URL`, relay menggunakan berkas JSON lokal untuk percobaan ini. Kotak keluar token pengembangan ada di `.mindedge/relay/development-token-outbox.jsonl`. Berkas itu berisi token verifikasi dan pemulihan sekali pakai; jangan commit atau bagikan.
+Biarkan terminal ini terbuka. Buka `http://127.0.0.1:8787/health`; hasilnya berisi `{"status":"ok"}`. Tanpa `DATABASE_URL`, relay menggunakan berkas JSON lokal untuk percobaan ini. Kotak keluar token pengembangan ada di `.mindedge/relay/development-token-outbox.jsonl`. Berkas itu berisi token verifikasi dan pemulihan sekali pakai; jangan commit atau bagikan.
 
 ## Jalankan PWA (terminal 2)
 

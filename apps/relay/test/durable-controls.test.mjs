@@ -141,7 +141,7 @@ describe('server audit log integration', () => {
     await new Promise(resolve => server.close(resolve))
   })
 
-  it('/health returns queue_depth without sensitive info', async () => {
+  it('/health returns only a minimal status', async () => {
     const audit = new InMemoryAuditLog()
     const server = makeServer(audit)
     const port = await listenOnFreePort(server)
@@ -149,12 +149,7 @@ describe('server audit log integration', () => {
     const result = await makeRequest(port, 'GET', '/health')
 
     assert.equal(result.status, 200)
-    assert.equal(result.body.status, 'ok')
-    assert.equal(typeof result.body.queue_depth, 'number')
-    // Must NOT expose sensitive keys
-    assert.equal('accounts' in result.body, false)
-    assert.equal('endpoints' in result.body, false)
-    assert.equal('config' in result.body, false)
+    assert.deepEqual(result.body, { status: 'ok' })
 
     await new Promise(resolve => server.close(resolve))
   })
