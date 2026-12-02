@@ -12,6 +12,7 @@ $projects = @(
     'apps\windows-connector\src\MindEdge.Connector.Core\MindEdge.Connector.Core.csproj',
     'apps\windows-connector\src\MindEdge.Connector\MindEdge.Connector.csproj',
     'apps\windows-connector\tests\MindEdge.Connector.BoundaryValidation\MindEdge.Connector.BoundaryValidation.csproj',
+    'apps\windows-connector\tests\MindEdge.Connector.CodexValidation\MindEdge.Connector.CodexValidation.csproj',
     'apps\windows-connector\tests\MindEdge.Connector.TestAgent\MindEdge.Connector.TestAgent.csproj',
     'packages\contracts\dotnet\MindEdge.Contracts.Validator\MindEdge.Contracts.Validator.csproj'
 )

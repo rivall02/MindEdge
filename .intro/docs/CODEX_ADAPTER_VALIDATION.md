@@ -10,12 +10,12 @@ The reproducible probe is `powershell -NoProfile -ExecutionPolicy Bypass -File s
 | --- | --- | --- |
 | Ordinary noninteractive instruction | One direct CLI probe completed | Not yet integrated |
 | Structured output | `--json` produced JSON line events in the probe | Parsing and schema handling not implemented |
-| Process pause/resume | No controlled agent lifecycle test | Unsupported |
-| Safe stop | No controlled agent lifecycle test | Unsupported |
-| Force-stop fallback | Generic Windows process control exists, but not tested against this CLI version | Unverified |
+| Process pause/resume | Controlled disposable-directory test suspended the full Codex process tree and resumed only through the approval-gated lifecycle method | Experimental, version verified |
+| Safe stop | Controlled test confirmed that this hidden noninteractive CLI exposes no graceful window-close path | Unsupported |
+| Force-stop fallback | Controlled test stopped the Codex process tree after safe stop was rejected | Experimental, version verified |
 | Progress, logs, test results | No collector validated against CLI events | Unsupported |
 
-The generic executable adapter cannot be considered a Codex adapter: it does not capture or validate JSON output, identify CLI versions, negotiate capabilities, or prove that pausing/stopping the CLI controls child processes safely. A supported profile requires a versioned conformance suite, bounded event parsing and redaction, command/process-tree lifecycle tests, and explicit unsupported states. Do not enable autonomous use based on this probe alone.
+Run `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/validate-codex-adapter.ps1` for the combined structured-output and Windows lifecycle probe. It uses only disposable directories. The lifecycle portion verifies whole-tree pause, approval-gated resume, honest unsupported safe-stop behavior, and force-stop fallback. This still does not capture Codex JSON into MindEdge reports or provide a supported production adapter, so autonomous use remains disabled.
 
 ---
 
@@ -31,9 +31,9 @@ Pengujian yang dapat diulang tersedia melalui `powershell -NoProfile -ExecutionP
 | --- | --- | --- |
 | Instruksi biasa tanpa interaksi | Satu pengujian CLI langsung berhasil | Belum terintegrasi |
 | Keluaran terstruktur | `--json` menghasilkan baris event JSON | Parser dan validasi skema belum dibuat |
-| Jeda/lanjut proses | Belum diuji pada siklus hidup agent | Tidak didukung |
-| Berhenti aman | Belum diuji pada siklus hidup agent | Tidak didukung |
-| Berhenti paksa sebagai fallback | Kontrol proses Windows generik ada, tetapi belum diuji untuk versi CLI ini | Belum terverifikasi |
+| Jeda/lanjut proses | Tes terkontrol pada direktori sementara menangguhkan seluruh process tree Codex dan hanya melanjutkannya melalui metode lifecycle dengan persetujuan | Eksperimental, terverifikasi untuk versi ini |
+| Berhenti aman | Tes terkontrol memastikan CLI noninteraktif tersembunyi ini tidak menyediakan jalur penutupan window secara halus | Tidak didukung |
+| Berhenti paksa sebagai fallback | Tes terkontrol menghentikan process tree Codex setelah safe stop ditolak | Eksperimental, terverifikasi untuk versi ini |
 | Progres, log, hasil tes | Belum ada pengumpul yang divalidasi terhadap event CLI | Tidak didukung |
 
-Adapter executable generik belum dapat dianggap adapter Codex: adapter itu tidak menangkap atau memvalidasi keluaran JSON, mengenali versi CLI, menegosiasikan kemampuan, maupun membuktikan bahwa jeda/berhenti mengendalikan proses turunannya dengan aman. Profil yang didukung membutuhkan rangkaian tes kesesuaian per versi, parser event dengan batas ukuran dan redaksi, pengujian siklus hidup pohon proses, serta status tidak didukung yang eksplisit. Jangan mengaktifkan penggunaan otonom hanya berdasarkan pengujian ini.
+Jalankan `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/validate-codex-adapter.ps1` untuk pengujian gabungan keluaran terstruktur dan lifecycle Windows. Pengujian hanya memakai direktori sementara. Bagian lifecycle memverifikasi jeda seluruh process tree, resume dengan persetujuan, safe-stop yang jujur sebagai tidak didukung, dan fallback berhenti paksa. Pengujian ini belum menangkap JSON Codex ke laporan MindEdge atau menyediakan adapter produksi yang didukung, sehingga penggunaan otonom tetap dinonaktifkan.
