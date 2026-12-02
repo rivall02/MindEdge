@@ -9,10 +9,12 @@ export class ReportCache {
     await transactionPromise(database, 'readwrite', (store) => store.put(envelope, envelope.message_id))
   }
 
-  async latestEnvelope(): Promise<EncryptedEnvelope | null> {
+  async latestEnvelope(recipientEndpointId: string): Promise<EncryptedEnvelope | null> {
     const database = await openDatabase()
     const envelopes = await transactionPromise<EncryptedEnvelope[]>(database, 'readonly', (store) => store.getAll())
-    return envelopes.sort((left, right) => right.created_at.localeCompare(left.created_at))[0] ?? null
+    return envelopes
+      .filter((envelope) => envelope.recipient_endpoint_id === recipientEndpointId && Date.parse(envelope.expires_at) > Date.now())
+      .sort((left, right) => right.created_at.localeCompare(left.created_at))[0] ?? null
   }
 
   async clear(): Promise<void> {

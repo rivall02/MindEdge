@@ -91,7 +91,7 @@ export class RelayClient {
   }
 
   async loadLatestCachedReport(): Promise<ProjectReport | null> {
-    const envelope = await new ReportCache().latestEnvelope()
+    const envelope = await new ReportCache().latestEnvelope(this.#endpointId)
     if (!envelope) return null
     try {
       const report = await decryptEnvelope<unknown>(envelope, this.#envelopeKey)
