@@ -17,6 +17,7 @@ import { RecoveryKeyPanel } from './components/RecoveryKeyPanel'
 import type { AccountSession } from './data/account-client'
 import type { PairedEndpoint } from './data/pairing-client'
 import { RelayClient, RelayClientError } from './data/relay-client'
+import { ReportCache } from './data/report-cache'
 import type { CapabilityName, ProjectReport } from '@mindedge/contracts'
 import { performStepUp, StepUpError } from './data/step-up'
 import { initialLanguage, translate, translateReportText, type Language } from './i18n'
@@ -300,7 +301,14 @@ export default function App() {
             setSelectedEndpointId(endpoint.clientEndpointId)
             setPairingMode(false)
           }}
-          onSignOut={() => { setSession(null); setPairedEndpoints([]); setSelectedEndpointId(null) }}
+          onSignOut={() => {
+            setSession(null)
+            setPairedEndpoints([])
+            setSelectedEndpointId(null)
+            setSelectedProjectId(null)
+            setReports([])
+            void new ReportCache().clear().catch(() => { /* Local cache deletion is best-effort. */ })
+          }}
           onCancel={pairedEndpoint ? () => setPairingMode(false) : undefined}
           onRecovered={(recovered) => { setReports(recovered); setRelayState('cached'); setPairingMode(false) }}
         />
