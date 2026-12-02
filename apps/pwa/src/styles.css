@@ -220,6 +220,8 @@ button:focus-visible { outline: 3px solid rgba(255, 255, 255, 0.92); outline-off
 .topbar > .brand { display: none; }
 .topbar > strong { font-size: 23px; font-weight: 500; }
 .topbar-actions { display: flex; align-items: center; gap: 12px; }
+.sign-out-button { min-height: 40px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: rgba(255, 255, 255, 0.06); color: var(--secondary); display: inline-flex; align-items: center; gap: 7px; cursor: pointer; }
+.sign-out-button svg { width: 15px; height: 15px; }
 .updated { color: var(--muted); font-size: 12px; margin-right: 14px; }
 .icon-button, .avatar { width: 40px; height: 40px; border-radius: 11px; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.08); display: inline-grid; place-items: center; }
 .icon-button { cursor: pointer; transition: background-color 180ms ease, border-color 180ms ease; }
@@ -357,6 +359,8 @@ main { grid-column: 2; min-width: 0; padding: 34px 48px 48px; }
 
 @media (max-width: 520px) {
   .topbar { padding-inline: 16px; }
+  .topbar .brand > span:last-child, .topbar .sign-out-button span { display: none; }
+  .topbar .sign-out-button { width: 40px; padding: 0; justify-content: center; }
   .topbar .icon-button:first-of-type { display: none; }
   main { padding-inline: 16px; }
   .page-heading { margin-bottom: 22px; }

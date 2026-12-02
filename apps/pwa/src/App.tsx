@@ -8,6 +8,7 @@ import {
   ShieldCheck,
   Send,
   Plus,
+  LogOut,
 } from 'lucide-react'
 import { AccessScreen } from './components/AccessScreen'
 import { Brand } from './components/Brand'
@@ -278,6 +279,15 @@ export default function App() {
     } catch (error) { setWakeState(error instanceof RelayClientError ? error.message : 'Wake attempt failed.') }
   }
 
+  const signOut = () => {
+    setSession(null)
+    setPairedEndpoints([])
+    setSelectedEndpointId(null)
+    setSelectedProjectId(null)
+    setReports([])
+    void new ReportCache().clear().catch(() => { /* Local cache deletion is best-effort. */ })
+  }
+
   if (!session) {
     return (
       <div className="app-shell access-shell" ref={root}>
@@ -301,14 +311,7 @@ export default function App() {
             setSelectedEndpointId(endpoint.clientEndpointId)
             setPairingMode(false)
           }}
-          onSignOut={() => {
-            setSession(null)
-            setPairedEndpoints([])
-            setSelectedEndpointId(null)
-            setSelectedProjectId(null)
-            setReports([])
-            void new ReportCache().clear().catch(() => { /* Local cache deletion is best-effort. */ })
-          }}
+          onSignOut={signOut}
           onCancel={pairedEndpoint ? () => setPairingMode(false) : undefined}
           onRecovered={(recovered) => { setReports(recovered); setRelayState('cached'); setPairingMode(false) }}
         />
@@ -340,6 +343,7 @@ export default function App() {
         <div className="topbar-actions">
           <span className="updated">{report ? `${t('Updated')} ${new Date(report.generated_at).toLocaleTimeString(language === 'id' ? 'id-ID' : 'en-US')}` : t('Waiting for first report')}</span>
           <LanguageSwitch language={language} onChange={setLanguage} />
+          {session !== 'preview' && <button className="sign-out-button" type="button" onClick={signOut} aria-label={t('Sign out')}><LogOut aria-hidden="true" /><span>{t('Sign out')}</span></button>}
           <button className="icon-button" type="button" onClick={toggleMotion} aria-pressed={motionPaused} aria-label={t(motionPaused ? 'Resume ambient motion' : 'Pause ambient motion')}>
             {motionPaused ? <Activity aria-hidden="true" /> : <Pause aria-hidden="true" />}
           </button>
