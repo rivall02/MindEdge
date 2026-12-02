@@ -81,6 +81,13 @@ try
     {
         try
         {
+            IReadOnlyList<int> guardDescendants = [];
+            for (var attempt = 0; attempt < 20 && guardDescendants.Count == 0; attempt++)
+            {
+                await Task.Delay(100);
+                guardDescendants = WindowsProcessTree.GetDescendantProcessIds(guardProcess.Id);
+            }
+            Check("resource guard fixture has a child process", () => guardDescendants.Count > 0);
             var adapterStore = new CliAdapterStore(guardStateRoot);
             await adapterStore.ConfigureAsync("guard-project", "guard-adapter", commandInterpreter, []);
             await adapterStore.ConfigureLimitsAsync("guard-project", "guard-adapter",
@@ -97,6 +104,8 @@ try
                 guardEvents.Count == 1 && guardEvents[0].Action == "paused_waiting_for_approval" &&
                 guardEvents[0].RequiresApprovalBeforeResume && pausedGuardTask.State == "paused" &&
                 pausedGuardTask.RequiresApprovalBeforeResume);
+            Check("resource pause suspends the full process tree", () =>
+                new[] { guardProcess.Id }.Concat(guardDescendants).All(IsProcessSuspended));
             Check("unsupported network and temperature telemetry are explicit in guard evidence", () =>
                 guardEvents[0].Evidence.Contains("network_bytes=unavailable", StringComparison.Ordinal) &&
                 guardEvents[0].Evidence.Contains("temperature=unavailable", StringComparison.Ordinal));
@@ -308,6 +317,18 @@ static void Rejects<TException>(string name, Action action) where TException : E
     {
         Console.WriteLine($"PASS: {name}");
     }
+}
+
+static bool IsProcessSuspended(int processId)
+{
+    try
+    {
+        using var process = System.Diagnostics.Process.GetProcessById(processId);
+        return process.Threads.Cast<System.Diagnostics.ProcessThread>().All(thread =>
+            thread.ThreadState == System.Diagnostics.ThreadState.Wait &&
+            thread.WaitReason == System.Diagnostics.ThreadWaitReason.Suspended);
+    }
+    catch (ArgumentException) { return false; }
 }
 
 static async Task RejectsAsync<TException>(string name, Func<Task> action) where TException : Exception
