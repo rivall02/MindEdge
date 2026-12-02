@@ -360,6 +360,14 @@ export default function App() {
           <p>{t('Reports come from your Windows connector. This local preview does not monitor Codex automatically.')}</p>
         </section>
 
+        {session !== 'preview' && <div className="device-picker-mobile">
+          <div>
+            <label htmlFor="mobile-device-select">{t('Select paired device')}</label>
+            {pairedEndpoints.length > 1 ? <select id="mobile-device-select" value={pairedEndpoint?.clientEndpointId ?? ''} onChange={(event) => setSelectedEndpointId(event.target.value)}>{pairedEndpoints.map((endpoint) => <option value={endpoint.clientEndpointId} key={endpoint.clientEndpointId}>{endpoint.deviceName}</option>)}</select> : <span>{pairedEndpoint?.deviceName ?? t('No state yet')}</span>}
+          </div>
+          <button type="button" onClick={() => setPairingMode(true)}><Plus aria-hidden="true" />{t('Add device')}</button>
+        </div>}
+
         {projectIds.length > 1 && <div className="project-picker"><label htmlFor="project-select">{t('Select project')}</label><select id="project-select" value={selectedProjectId ?? projectIds[0]} onChange={(event) => setSelectedProjectId(event.target.value)}>{projectIds.map((id) => <option value={id} key={id}>{id}</option>)}</select></div>}
 
         <section className="glass-card onboarding-card reveal" aria-labelledby="how-it-works">
