@@ -155,6 +155,23 @@ try
         "tampered envelope message ID is rejected",
         () => EnvelopeCrypto.Decrypt<ProjectReport>(changedMessageId, reverseTrust));
 
+    var safetyOutbox = new SafetyReportOutbox(stateRoot);
+    await safetyOutbox.EnqueueAsync(new PendingSafetyReport(trust.AccountId, encrypted, null));
+    var safetyOutboxText = await File.ReadAllTextAsync(Path.Combine(stateRoot, "safety-report-outbox.json"));
+    Check("safety report retry queue stores ciphertext without report plaintext", () =>
+        !safetyOutboxText.Contains(report.ReportId, StringComparison.Ordinal) &&
+        safetyOutboxText.Contains(encrypted.Ciphertext, StringComparison.Ordinal));
+    await RejectsAsync<HttpRequestException>("failed safety report delivery remains queued", () =>
+        safetyOutbox.FlushAsync(trust, (_, _) => throw new HttpRequestException("relay unavailable"), _ => Task.CompletedTask));
+    var retried = 0;
+    var attentions = 0;
+    await new SafetyReportOutbox(stateRoot).FlushAsync(trust,
+        (_, _) => { retried++; return Task.CompletedTask; },
+        _ => { attentions++; return Task.CompletedTask; });
+    var pendingAfterRetry = await new SafetyReportOutbox(stateRoot).PendingAsync();
+    Check("safety report is retried once and cleared after delivery", () =>
+        retried == 1 && attentions == 1 && pendingAfterRetry.Count == 0);
+
     var recoveryKey = System.Security.Cryptography.RandomNumberGenerator.GetBytes(32);
     var recoveryRecipient = $"recovery_{trust.AccountId}";
     var recoveryEnvelope = EnvelopeCrypto.Encrypt(report, recoveryKey, trust.DeviceEndpointId,
@@ -167,6 +184,18 @@ try
     };
     var recoveredReport = EnvelopeCrypto.Decrypt<ProjectReport>(recoveryEnvelope, recoveryTrust);
     Check("recovery vault report opens only with the user-held key", () => recoveredReport.ReportId == report.ReportId);
+    await safetyOutbox.EnqueueAsync(new PendingSafetyReport(trust.AccountId, encrypted, recoveryEnvelope));
+    var sentMessageIds = new List<string>();
+    await RejectsAsync<HttpRequestException>("attention failure preserves delivery progress", () =>
+        safetyOutbox.FlushAsync(trust,
+            (item, _) => { sentMessageIds.Add(item.MessageId); return Task.CompletedTask; },
+            _ => throw new HttpRequestException("notification unavailable")));
+    await new SafetyReportOutbox(stateRoot).FlushAsync(trust,
+        (item, _) => { sentMessageIds.Add(item.MessageId); return Task.CompletedTask; },
+        _ => Task.CompletedTask);
+    Check("retry does not resend a confirmed report and sends recovery copy", () =>
+        sentMessageIds.Count(id => id == encrypted.MessageId) == 1 &&
+        sentMessageIds.Count(id => id == recoveryEnvelope.MessageId) == 1);
     var wrongRecoveryKey = System.Security.Cryptography.RandomNumberGenerator.GetBytes(32);
     var wrongRecoveryTrust = recoveryTrust with
     {

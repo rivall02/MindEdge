@@ -26,6 +26,7 @@ var pathPolicy = new ProjectPathPolicy();
 var pendingPairingStore = new ProtectedStateStore<PendingPairing>(Path.Combine(stateDirectory, "pending-pairing.protected"));
 var endpointTrustStore = new ProtectedStateStore<EndpointTrust>(Path.Combine(stateDirectory, "endpoint-trust.protected"));
 var recoveryKeyStore = new ProtectedStateStore<RecoveryKeyState>(Path.Combine(stateDirectory, "recovery-key.protected"));
+var safetyOutbox = new SafetyReportOutbox(stateDirectory);
 using var relayHttp = new HttpClient { Timeout = TimeSpan.FromSeconds(20) };
 var relay = new RelayHttpClient(relayHttp);
 
@@ -204,6 +205,22 @@ try
                 {
                     while (await guardTimer.WaitForNextTickAsync(shutdown.Token))
                     {
+                        EndpointTrust? currentTrust = null;
+                        try { currentTrust = await endpointTrustStore.LoadAsync(shutdown.Token); }
+                        catch (OperationCanceledException) when (shutdown.IsCancellationRequested) { break; }
+                        catch (Exception exception)
+                        {
+                            Console.Error.WriteLine($"Paired endpoint unavailable for safety report ({exception.GetType().Name}).");
+                        }
+                        if (currentTrust is not null)
+                        {
+                            try { await FlushSafetyReportsAsync(currentTrust, shutdown.Token); }
+                            catch (OperationCanceledException) when (shutdown.IsCancellationRequested) { break; }
+                            catch (Exception exception)
+                            {
+                                Console.Error.WriteLine($"Safety report delivery pending ({exception.GetType().Name}).");
+                            }
+                        }
                         try
                         {
                             var events = await new ResourceGuard(new AgentTaskStore(stateDirectory),
@@ -212,9 +229,18 @@ try
                             foreach (var guardEvent in events)
                             {
                                 WriteJson(guardEvent);
-                                var currentTrust = await endpointTrustStore.LoadAsync(shutdown.Token);
                                 if (currentTrust is not null)
-                                    await SendGuardReportAsync(guardEvent, currentTrust, shutdown.Token);
+                                {
+                                    try
+                                    {
+                                        await QueueGuardReportAsync(guardEvent, currentTrust, shutdown.Token);
+                                        await FlushSafetyReportsAsync(currentTrust, shutdown.Token);
+                                    }
+                                    catch (Exception exception) when (!shutdown.IsCancellationRequested)
+                                    {
+                                        Console.Error.WriteLine($"Safety report generation or delivery failed ({exception.GetType().Name}); check the local outbox.");
+                                    }
+                                }
                             }
                         }
                         catch (OperationCanceledException) when (shutdown.IsCancellationRequested) { break; }
@@ -316,7 +342,7 @@ void WriteJson<T>(T value) => Console.WriteLine(JsonSerializer.Serialize(value, 
 
 string CursorFromInbox(IReadOnlyList<EncryptedEnvelope> inbox) => string.Join('|', inbox.Select(item => item.MessageId));
 
-async Task SendGuardReportAsync(ResourceGuardEvent guardEvent, EndpointTrust trust, CancellationToken cancellationToken)
+async Task QueueGuardReportAsync(ResourceGuardEvent guardEvent, EndpointTrust trust, CancellationToken cancellationToken)
 {
     var task = await new AgentTaskStore(stateDirectory).GetRequiredAsync(guardEvent.TaskId, cancellationToken);
     var registry = await new ProjectRegistryStore(stateDirectory, pathPolicy).LoadAsync(cancellationToken);
@@ -331,14 +357,18 @@ async Task SendGuardReportAsync(ResourceGuardEvent guardEvent, EndpointTrust tru
         RequiredUserAction = "Review the safety evidence and approve a resume explicitly.",
     };
     var now = DateTimeOffset.UtcNow;
-    await relay.SendEnvelopeAsync(trust, EnvelopeCrypto.Encrypt(report, trust, "report", now, now.AddDays(7)), cancellationToken);
-    try { await relay.SendAttentionAsync(trust, cancellationToken); }
-    catch (Exception exception) when (exception is HttpRequestException or RelayRequestException)
-    {
-        Console.Error.WriteLine("Generic attention alert could not be submitted.");
-    }
-    await SendRecoveryCopyAsync(report, trust, now, cancellationToken);
+    var primary = EnvelopeCrypto.Encrypt(report, trust, "report", now, now.AddDays(7));
+    var recovery = await CreateRecoveryCopyAsync(report, trust, now, cancellationToken);
+    await safetyOutbox.EnqueueAsync(new PendingSafetyReport(trust.AccountId, primary, recovery), cancellationToken);
 }
+
+Task FlushSafetyReportsAsync(EndpointTrust trust, CancellationToken cancellationToken) =>
+    safetyOutbox.FlushAsync(trust, async (envelope, token) =>
+    {
+        try { await relay.SendEnvelopeAsync(trust, envelope, token); }
+        catch (RelayRequestException exception) when (exception.StatusCode == 409)
+        { /* A previous ambiguous attempt may already have stored this exact message ID. */ }
+    }, token => relay.SendAttentionAsync(trust, token), cancellationToken);
 
 async Task<IReadOnlyList<RemoteCommandResult>> ProcessRemoteCommandsAsync(CancellationToken cancellationToken = default)
 {
@@ -404,15 +434,22 @@ async Task<IReadOnlyList<RemoteCommandResult>> ProcessRemoteCommandsAsync(Cancel
 async Task<bool> SendRecoveryCopyAsync(ProjectReport report, EndpointTrust trust, DateTimeOffset createdAt,
     CancellationToken cancellationToken = default)
 {
+    var envelope = await CreateRecoveryCopyAsync(report, trust, createdAt, cancellationToken);
+    if (envelope is null) return false;
+    await relay.SendEnvelopeAsync(trust, envelope, cancellationToken);
+    return true;
+}
+
+async Task<EncryptedEnvelope?> CreateRecoveryCopyAsync(ProjectReport report, EndpointTrust trust, DateTimeOffset createdAt,
+    CancellationToken cancellationToken = default)
+{
     var recovery = await recoveryKeyStore.LoadAsync(cancellationToken);
-    if (recovery is null || recovery.AccountId != trust.AccountId) return false;
+    if (recovery is null || recovery.AccountId != trust.AccountId) return null;
     var key = Base64Url.Decode(recovery.RecoveryKeyMaterial);
     try
     {
-        var envelope = EnvelopeCrypto.Encrypt(report, key, trust.DeviceEndpointId,
+        return EnvelopeCrypto.Encrypt(report, key, trust.DeviceEndpointId,
             $"recovery_{trust.AccountId}", "report", createdAt, createdAt.AddDays(7));
-        await relay.SendEnvelopeAsync(trust, envelope, cancellationToken);
-        return true;
     }
     finally { System.Security.Cryptography.CryptographicOperations.ZeroMemory(key); }
 }
