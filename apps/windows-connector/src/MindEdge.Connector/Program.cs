@@ -197,6 +197,35 @@ try
             Console.Error.WriteLine("MindEdge connector is listening for encrypted inbox updates. Press Ctrl+C to stop.");
             string? cursor = null;
             var pollFallbackUntil = DateTimeOffset.MinValue;
+            using var guardTimer = new PeriodicTimer(TimeSpan.FromSeconds(5));
+            var guardLoop = Task.Run(async () =>
+            {
+                try
+                {
+                    while (await guardTimer.WaitForNextTickAsync(shutdown.Token))
+                    {
+                        try
+                        {
+                            var events = await new ResourceGuard(new AgentTaskStore(stateDirectory),
+                                new CliAdapterStore(stateDirectory), new LifecycleController(new AgentTaskStore(stateDirectory)))
+                                .EnforceAsync(shutdown.Token);
+                            foreach (var guardEvent in events)
+                            {
+                                WriteJson(guardEvent);
+                                var currentTrust = await endpointTrustStore.LoadAsync(shutdown.Token);
+                                if (currentTrust is not null)
+                                    await SendGuardReportAsync(guardEvent, currentTrust, shutdown.Token);
+                            }
+                        }
+                        catch (OperationCanceledException) when (shutdown.IsCancellationRequested) { break; }
+                        catch (Exception exception)
+                        {
+                            Console.Error.WriteLine($"Resource guard check failed ({exception.GetType().Name}).");
+                        }
+                    }
+                }
+                catch (OperationCanceledException) when (shutdown.IsCancellationRequested) { }
+            });
             while (!shutdown.IsCancellationRequested)
             {
                 ClientWebSocket? socket = null;
@@ -207,9 +236,6 @@ try
                     if (DateTimeOffset.UtcNow < pollFallbackUntil)
                     {
                         foreach (var result in await ProcessRemoteCommandsAsync(shutdown.Token)) WriteJson(result);
-                        var taskStore = new AgentTaskStore(stateDirectory);
-                        foreach (var guardEvent in await new ResourceGuard(taskStore, new CliAdapterStore(stateDirectory), new LifecycleController(taskStore))
-                            .EnforceAsync(shutdown.Token)) { WriteJson(guardEvent); await SendGuardReportAsync(guardEvent, trust, shutdown.Token); }
                         cursor = CursorFromInbox(await relay.LoadInboxAsync(trust, shutdown.Token));
                         await Task.Delay(TimeSpan.FromSeconds(5), shutdown.Token);
                         continue;
@@ -242,13 +268,11 @@ try
                                 foreach (var result in await ProcessRemoteCommandsAsync(shutdown.Token)) WriteJson(result);
                                 var inbox = await relay.LoadInboxAsync(trust, shutdown.Token);
                                 cursor = CursorFromInbox(inbox);
-                                var taskStore = new AgentTaskStore(stateDirectory);
-                                foreach (var guardEvent in await new ResourceGuard(taskStore, new CliAdapterStore(stateDirectory), new LifecycleController(taskStore))
-                                    .EnforceAsync(shutdown.Token)) { WriteJson(guardEvent); await SendGuardReportAsync(guardEvent, trust, shutdown.Token); }
                             }
                         }
                     }
                 }
+                catch (OperationCanceledException) when (shutdown.IsCancellationRequested) { break; }
                 catch (Exception exception) when (exception is HttpRequestException or RelayRequestException or WebSocketException)
                 {
                     Console.Error.WriteLine($"Relay unavailable: {exception.Message}");
@@ -261,6 +285,8 @@ try
                 }
                 catch (OperationCanceledException) { break; }
             }
+            shutdown.Cancel();
+            await guardLoop;
             return 0;
         }
         case ["validate-project", var projectPath]:
