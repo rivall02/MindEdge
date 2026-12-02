@@ -206,7 +206,13 @@ button:focus-visible { outline: 3px solid rgba(255, 255, 255, 0.92); outline-off
 .device-rule, .divider { height: 1px; background: var(--line); }
 .device-meta, .inline-meta { display: flex; align-items: center; gap: 8px; color: var(--secondary); font-size: 11px; margin-top: 12px; }
 .device-meta svg, .inline-meta svg { width: 14px; height: 14px; }
-.device-select { width: 100%; min-height: 36px; margin-top: 12px; padding: 0 8px; border: 1px solid var(--line); border-radius: 8px; background: #21171c; color: var(--text); font-size: 11px; }
+.device-select { width: 100%; min-height: 44px; margin-top: 12px; padding: 0 8px; border: 1px solid var(--line); border-radius: 8px; background: #21171c; color: var(--text); font-size: 16px; }
+.project-picker { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 0 0 18px; }
+.project-picker select { min-height: 44px; min-width: 180px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; background: #21171c; color: var(--text); }
+.report-history { padding-left: 22px; color: var(--secondary); }
+.report-history li { display: flex; gap: 12px; flex-wrap: wrap; padding: 10px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.report-history time { font-variant-numeric: tabular-nums; }
+.skip-link:focus { position: fixed; z-index: 100; top: 12px; left: 12px; width: auto; height: auto; padding: 12px; clip: auto; background: #21171c; }
 .add-device { width: 100%; min-height: 36px; margin-top: 8px; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: var(--secondary); display: flex; align-items: center; justify-content: center; gap: 7px; font-size: 11px; cursor: pointer; }
 .add-device svg { width: 14px; height: 14px; }
 

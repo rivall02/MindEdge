@@ -51,6 +51,7 @@ export default function App() {
   const [session, setSession] = useState<AccountSession | 'preview' | null>(null)
   const [pairedEndpoints, setPairedEndpoints] = useState<PairedEndpoint[]>([])
   const [selectedEndpointId, setSelectedEndpointId] = useState<string | null>(null)
+  const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null)
   const [pairingMode, setPairingMode] = useState(false)
   const [reports, setReports] = useState<ProjectReport[]>([])
   const [relayState, setRelayState] = useState<'loading' | 'live' | 'cached' | 'error'>('loading')
@@ -68,6 +69,7 @@ export default function App() {
   useEffect(() => {
     if (!pairedEndpoint) return
     setReports([])
+    setSelectedProjectId(null)
     setRelayState('loading')
     const controller = new AbortController()
     const client = new RelayClient({
@@ -212,7 +214,9 @@ export default function App() {
     setMotionPaused((paused) => !paused)
   }
 
-  const report = reports[0]
+  const projectIds = [...new Set(reports.map((item) => item.project_id))]
+  const projectReports = selectedProjectId ? reports.filter((item) => item.project_id === selectedProjectId) : reports.filter((item) => item.project_id === projectIds[0])
+  const report = projectReports[0]
   const testAdapterReady = !!report && report.adapter_id !== 'adapter_local_readonly'
   const startWithInstruction = async (event: FormEvent) => {
     event.preventDefault()
@@ -329,11 +333,14 @@ export default function App() {
       </header>
 
       <main>
+        <a className="sr-only skip-link" href="#project-status">{t('Skip to project status')}</a>
         <section className="page-heading reveal">
           <p className="mobile-context">{t('Project operations')}</p>
           <h1>{t('Your project at a glance')}</h1>
           <p>{t('Reports come from your Windows connector. This local preview does not monitor Codex automatically.')}</p>
         </section>
+
+        {projectIds.length > 1 && <div className="project-picker"><label htmlFor="project-select">{t('Select project')}</label><select id="project-select" value={selectedProjectId ?? projectIds[0]} onChange={(event) => setSelectedProjectId(event.target.value)}>{projectIds.map((id) => <option value={id} key={id}>{id}</option>)}</select></div>}
 
         <section className="glass-card onboarding-card reveal" aria-labelledby="how-it-works">
           <GlassReflection />
@@ -348,7 +355,7 @@ export default function App() {
 
         <div className="dashboard-grid">
           <div className="primary-column">
-            <section className="glass-card project-card reveal">
+            <section className="glass-card project-card reveal" id="project-status">
               <GlassReflection />
               <div className="card-heading">
                 <div><span className="meta-label">{t('Active project')}</span><h2>{report?.project_id ?? t('Waiting for report')}</h2></div>
@@ -361,6 +368,8 @@ export default function App() {
               </div>
               {report && <p className="report-timestamp">{t('Report received')}: {new Date(report.generated_at).toLocaleString(language === 'id' ? 'id-ID' : 'en-US')}. {t('This snapshot was sent manually from Windows.')}</p>}
             </section>
+
+            {projectReports.length > 0 && <section className="glass-card history-card reveal" aria-labelledby="history-title"><h2 id="history-title">{t('Report history')}</h2><ol className="report-history">{projectReports.slice(0, 20).map((item) => <li key={item.report_id}><time dateTime={item.generated_at}>{new Date(item.generated_at).toLocaleString(language === 'id' ? 'id-ID' : 'en-US')}</time><span>{t(item.task_state)}</span><span>{translateReportText(language, item.current_work)}</span></li>)}</ol></section>}
 
             <section className="glass-card evidence-card reveal" aria-label={t('Project evidence')}>
               <GlassReflection />
