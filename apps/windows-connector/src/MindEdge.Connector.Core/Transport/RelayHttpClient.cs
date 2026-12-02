@@ -1,6 +1,7 @@
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Net.WebSockets;
 using MindEdge.Connector.Core.Security;
 
 namespace MindEdge.Connector.Core.Transport;
@@ -54,6 +55,29 @@ public sealed class RelayHttpClient(HttpClient httpClient)
         return inbox.Messages;
     }
 
+    public async Task<ClientWebSocket> ConnectRealtimeAsync(EndpointTrust trust, string? cursor = null,
+        CancellationToken cancellationToken = default)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post,
+            new Uri(new Uri(EnsureSlash(trust.RelayUrl)), "v1/realtime-ticket"))
+        {
+            Content = JsonContent.Create(new { cursor }, options: JsonOptions),
+        };
+        request.Headers.Authorization = new("Bearer", trust.DeviceToken);
+        using var response = await httpClient.SendAsync(request, cancellationToken);
+        var ticket = await ReadRequiredAsync<RealtimeTicketResponse>(response, cancellationToken);
+        var relayUri = new Uri(trust.RelayUrl);
+        var builder = new UriBuilder(relayUri)
+        {
+            Scheme = relayUri.Scheme == "https" ? "wss" : "ws",
+            Path = $"{relayUri.AbsolutePath.TrimEnd('/')}/v1/realtime",
+            Query = $"ticket={Uri.EscapeDataString(ticket.Ticket)}",
+        };
+        var socket = new ClientWebSocket();
+        await socket.ConnectAsync(builder.Uri, cancellationToken);
+        return socket;
+    }
+
     public async Task DeleteMessageAsync(EndpointTrust trust, string messageId, CancellationToken cancellationToken = default)
     {
         using var request = new HttpRequestMessage(HttpMethod.Delete,
@@ -75,6 +99,8 @@ public sealed class RelayHttpClient(HttpClient httpClient)
 }
 
 public sealed record RelayInbox([property: JsonPropertyName("messages")] IReadOnlyList<EncryptedEnvelope> Messages);
+public sealed record RealtimeTicketResponse([property: JsonPropertyName("ticket")] string Ticket,
+    [property: JsonPropertyName("expires_at")] DateTimeOffset ExpiresAt);
 
 public sealed record PairingStartResponse(
     [property: JsonPropertyName("pairingId")] string PairingId,

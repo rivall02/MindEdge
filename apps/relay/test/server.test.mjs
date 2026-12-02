@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { once } from 'node:events'
+import { WebSocket } from 'ws'
 import {
   AccountService,
   createRelayServer,
@@ -56,6 +57,69 @@ test('authenticates sender, routes to recipient, and supports recipient deletion
     assert.equal(deleted.status, 204)
   })
 })
+
+test('authenticates realtime availability, reconciles cursors, and keeps HTTP inbox fallback', { timeout: 5_000 }, async () => {
+  await withServer(async (baseUrl) => {
+    const initialInbox = await fetch(`${baseUrl}/v1/messages`, {
+      headers: { authorization: `Bearer ${recipientToken}` },
+    })
+    const initial = await initialInbox.json()
+    assert.equal(initial.cursor, 'empty')
+
+    const ticketResponse = await fetch(`${baseUrl}/v1/realtime-ticket`, {
+      method: 'POST',
+      headers: { authorization: `Bearer ${recipientToken}`, 'content-type': 'application/json' },
+      body: JSON.stringify({ cursor: initial.cursor }),
+    })
+    assert.equal(ticketResponse.status, 201)
+    const { ticket } = await ticketResponse.json()
+    const socket = new WebSocket(`${baseUrl.replace('http:', 'ws:')}/v1/realtime?ticket=${encodeURIComponent(ticket)}`)
+    const connected = await nextSocketMessage(socket)
+    assert.deepEqual(connected, { type: 'connected', cursor: 'empty', reconcile_required: false })
+
+    const availability = nextSocketMessage(socket)
+    const posted = await fetch(`${baseUrl}/v1/messages`, {
+      method: 'POST',
+      headers: { authorization: `Bearer ${senderToken}`, 'content-type': 'application/json' },
+      body: JSON.stringify(envelope({ message_id: 'message_realtime_01' })),
+    })
+    assert.equal(posted.status, 202)
+    const available = await availability
+    assert.equal(available.type, 'envelope_available')
+    assert.notEqual(available.cursor, initial.cursor)
+
+    const fallback = await fetch(`${baseUrl}/v1/messages`, {
+      headers: { authorization: `Bearer ${recipientToken}` },
+    })
+    const fallbackBody = await fallback.json()
+    assert.equal(fallbackBody.messages.length, 1)
+    assert.equal(fallbackBody.cursor, available.cursor)
+    socket.close()
+    await once(socket, 'close')
+
+    const reconnectTicket = await fetch(`${baseUrl}/v1/realtime-ticket`, {
+      method: 'POST',
+      headers: { authorization: `Bearer ${recipientToken}`, 'content-type': 'application/json' },
+      body: JSON.stringify({ cursor: initial.cursor }),
+    })
+    const reconnectBody = await reconnectTicket.json()
+    const reconnect = new WebSocket(`${baseUrl.replace('http:', 'ws:')}/v1/realtime?ticket=${encodeURIComponent(reconnectBody.ticket)}`)
+    assert.equal((await nextSocketMessage(reconnect)).reconcile_required, true)
+    reconnect.close()
+    await once(reconnect, 'close')
+  })
+})
+
+function nextSocketMessage(socket) {
+  return new Promise((resolve, reject) => {
+    const timeout = setTimeout(() => { cleanup(); reject(new Error('Timed out waiting for realtime message.')) }, 2_000)
+    const onMessage = (data) => { cleanup(); resolve(JSON.parse(data.toString())) }
+    const onError = (error) => { cleanup(); reject(error) }
+    const cleanup = () => { clearTimeout(timeout); socket.off('message', onMessage); socket.off('error', onError) }
+    socket.once('message', onMessage)
+    socket.once('error', onError)
+  })
+}
 
 test('applies endpoint quota and audits encrypted control metadata', async () => {
   const audit = new InMemoryAuditLog()

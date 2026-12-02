@@ -6,6 +6,7 @@ import { type AuditLog, NullAuditLog } from './audit-log.js'
 import { PostgresAccountStore } from './postgres/postgres-account-store.js'
 import { deliverOperationalAlert, type OperationalAlertSink } from './operational-monitor.js'
 import { WebhookVerificationError } from './email-delivery.js'
+import { cursorFor, RealtimeHub } from './realtime.js'
 
 const maximumBodyBytes = 256 * 1024
 
@@ -90,6 +91,7 @@ export interface WakeSink {
 export function createRelayServer(options: RelayServerOptions): Server {
   const syncLimiter = new FixedWindowRateLimiter()
   const audit: AuditLog = options.auditLog ?? new NullAuditLog()
+  const realtime = new RealtimeHub(options.store)
   async function enforceQuota(scopeKey: string, limit: number, windowMs: number, actorType: 'ip' | 'account' | 'endpoint', actorId: string, response: ServerResponse, path: string): Promise<boolean> {
     const allowed = options.rateLimiter
       ? await options.rateLimiter.take(scopeKey, limit, windowMs)
@@ -102,7 +104,7 @@ export function createRelayServer(options: RelayServerOptions): Server {
     return false
   }
 
-  return createServer(async (request, response) => {
+  const server = createServer(async (request, response) => {
     applyHeaders(response, options.allowedOrigin)
     if (request.method === 'OPTIONS') {
       response.writeHead(204).end()
@@ -141,7 +143,7 @@ export function createRelayServer(options: RelayServerOptions): Server {
         return
       }
       if (!await enforceQuota(`endpoint:${endpointId}`, 600, 60_000, 'endpoint', endpointId, response, path)) return
-      await routeAuthenticated(request, response, endpointId, options, audit, anonymous)
+      await routeAuthenticated(request, response, endpointId, options, audit, anonymous, realtime)
     } catch (error) {
       if (error instanceof RequestBodyError) writeJson(response, error.statusCode, { error: error.code })
       else if (error instanceof AccountConflictError) writeJson(response, 409, { error: 'account_exists' })
@@ -165,6 +167,8 @@ export function createRelayServer(options: RelayServerOptions): Server {
       else writeJson(response, 500, { error: 'internal_error' })
     }
   })
+  realtime.attach(server)
+  return server
 }
 
 // ---------------------------------------------------------------------------
@@ -335,10 +339,19 @@ async function routeAuthenticated(
   options: RelayServerOptions,
   audit: AuditLog,
   anonymousIp: string,
+  realtime: RealtimeHub,
 ): Promise<void> {
   const { store, authenticator, notifications, wake } = options
   const url = new URL(request.url ?? '/', 'http://relay.local')
   const wakeMatch = request.method === 'POST' && url.pathname.match(/^\/v1\/wake\/([A-Za-z0-9_-]{1,128})$/u)
+  if (request.method === 'POST' && url.pathname === '/v1/realtime-ticket') {
+    const body = requireRecord(await readJsonBody(request))
+    const cursor = body.cursor === undefined ? undefined : requireString(body.cursor)
+    if (cursor && cursor.length > 128) throw new TypeError('Realtime cursor is too long.')
+    const issued = await realtime.issueTicket(endpointId, cursor)
+    writeJson(response, 201, { ticket: issued.ticket, expires_at: issued.expiresAt })
+    return
+  }
   if (wakeMatch) {
     const targetEndpoint = wakeMatch[1]
     const accountId = await authenticator.accountForEndpoint(endpointId)
@@ -372,6 +385,7 @@ async function routeAuthenticated(
       }
     }
     const stored = await store.put(value)
+    await realtime.notify(stored.recipient_endpoint_id)
     if (stored.message_type_class === 'instruction' || stored.message_type_class === 'approval') {
       await audit.record({ event_type: 'control_action', actor_type: 'endpoint', actor_id: endpointId, client_ip: anonymousIp, details: { message_class: stored.message_type_class, recipient_endpoint_id: stored.recipient_endpoint_id } })
     }
@@ -383,7 +397,8 @@ async function routeAuthenticated(
   }
 
   if (request.method === 'GET' && url.pathname === '/v1/messages') {
-    writeJson(response, 200, { messages: await store.listForRecipient(endpointId) })
+    const messages = await store.listForRecipient(endpointId)
+    writeJson(response, 200, { messages, cursor: cursorFor(messages) })
     return
   }
 

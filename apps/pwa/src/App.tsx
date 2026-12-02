@@ -89,8 +89,14 @@ export default function App() {
       }
     }
     void refresh()
-    const timer = window.setInterval(refresh, 15_000)
-    return () => { controller.abort(); window.clearInterval(timer) }
+    let timer = 0
+    let unsubscribe: (() => void) | undefined
+    const startPollingFallback = () => { window.clearInterval(timer); timer = window.setInterval(refresh, 30_000) }
+    void refresh().then(startPollingFallback)
+    void client.subscribeRealtime((notification) => {
+      if (notification.type === 'envelope_available' || notification.reconcile_required) void refresh()
+    }, controller.signal).then((stop) => { unsubscribe = stop }, startPollingFallback)
+    return () => { controller.abort(); unsubscribe?.(); window.clearInterval(timer) }
   }, [pairedEndpoint])
 
   useEffect(() => {

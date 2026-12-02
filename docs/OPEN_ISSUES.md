@@ -60,6 +60,8 @@ These are the remaining implementation and validation gaps after the current ver
 
 ## P1 — Add authenticated WebSocket transport with polling fallback
 
+**Status:** Closed as GitHub issue #6 after authenticated one-time tickets, availability-only notifications, cursor reconciliation, a bounded polling fallback, and PWA/Windows connector integration were implemented and tested. Reconnect reconciles the inbox and never resumes an agent.
+
 **Problem:** Connector and PWA currently use encrypted HTTP inbox polling. This works but is not live enough for the target experience and wastes battery/network.
 
 **Acceptance criteria:**
@@ -201,6 +203,8 @@ Berikut celah implementasi dan validasi yang tersisa setelah alur vertikal saat 
 - Registrasi, verifikasi, pemulihan, pencabutan sesi, dan pairing ulang lulus E2E pada topologi deployment.
 
 ## P1 — Transport WebSocket terautentikasi dengan fallback polling
+
+**Status:** Ditutup sebagai GitHub issue #6 setelah tiket sekali pakai terautentikasi, notifikasi ketersediaan saja, rekonsiliasi cursor, fallback polling berbatas, dan integrasi PWA/connector Windows diterapkan dan diuji. Reconnect menyelaraskan inbox dan tidak pernah melanjutkan agent otomatis.
 
 **Masalah:** Connector dan PWA memakai polling kotak masuk HTTP terenkripsi. Cara ini bekerja, tetapi kurang langsung dan menghabiskan baterai/jaringan.
 

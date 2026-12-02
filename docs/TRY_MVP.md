@@ -78,7 +78,7 @@ dotnet $connector register-project my-project $project
 dotnet $connector send-report my-project
 ```
 
-The PWA checks the encrypted inbox every 15 seconds. Look for the report timestamp and project status. `send-report` is manual in this build; the connector's `run` command polls for controls but does not create periodic reports.
+The PWA listens for authenticated WebSocket availability and fetches the encrypted inbox over HTTPS; if realtime is unavailable it falls back to a bounded 30-second poll. Look for the report timestamp and project status. `send-report` is manual in this build; the connector's `run` command listens for controls but does not create periodic reports.
 
 ## Try the test agent
 
@@ -98,7 +98,7 @@ Keep `run` open in terminal 3. The PWA will show the adapter on its next report.
 - Email delivery uses the local outbox unless a webhook is configured. Do not use it for a public service.
 - Pairing state is currently in relay memory and is lost on relay restart. The PWA stores no persistent pairing key.
 - Navigation and several dashboard cards still use prototype content. Treat only reports from a paired endpoint as live evidence.
-- There is no production installer, official Codex/Claude adapter, WebSocket, or WhatsApp/Telegram integration yet.
+- There is no production installer, official Codex/Claude adapter, or WhatsApp/Telegram integration yet. Realtime WebSocket availability is implemented; HTTPS inbox retrieval remains authoritative.
 - This pre-release build changed the encrypted-envelope AAD to authenticate `message_id`. Reports created before that change cannot be decrypted by the new build; start this trial with fresh local state.
 
 ---
@@ -179,7 +179,7 @@ dotnet $connector register-project my-project $project
 dotnet $connector send-report my-project
 ```
 
-PWA memeriksa kotak masuk terenkripsi setiap 15 detik. Lihat waktu laporan dan status proyek. Pada build ini `send-report` masih dijalankan manual; perintah `run` pada connector memeriksa kontrol, tetapi belum membuat laporan berkala.
+PWA mendengarkan sinyal ketersediaan melalui WebSocket terautentikasi lalu mengambil inbox terenkripsi melalui HTTPS; jika realtime tidak tersedia, PWA beralih ke polling 30 detik yang dibatasi. Lihat waktu laporan dan status proyek. Pada build ini `send-report` masih dijalankan manual; perintah `run` pada connector mendengarkan kontrol, tetapi belum membuat laporan berkala.
 
 ## Coba agent uji
 

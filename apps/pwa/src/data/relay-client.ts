@@ -10,12 +10,15 @@ export interface RelayClientOptions {
   envelopeKey: Uint8Array
 }
 
+export interface RealtimeNotification { type: 'connected' | 'envelope_available'; cursor: string; reconcile_required?: boolean }
+
 export class RelayClient {
   readonly #baseUrl: string
   readonly #endpointToken: string
   readonly #endpointId: string
   readonly #deviceEndpointId: string
   readonly #envelopeKey: Uint8Array
+  #cursor = 'empty'
 
   constructor(options: RelayClientOptions) {
     this.#baseUrl = options.baseUrl.replace(/\/+$/u, '')
@@ -33,8 +36,9 @@ export class RelayClient {
     })
     if (!response.ok) throw RelayClientError.fromStatus(response.status)
 
-    const body = await response.json() as { messages?: unknown }
+    const body = await response.json() as { messages?: unknown; cursor?: unknown }
     if (!Array.isArray(body.messages)) throw new RelayClientError('Relay returned an invalid inbox.', 'invalid_response')
+    this.#cursor = typeof body.cursor === 'string' ? body.cursor : cursorFromMessages(body.messages)
 
     const reports: ProjectReport[] = []
     const cache = new ReportCache()
@@ -54,6 +58,36 @@ export class RelayClient {
     }
 
     return reports.sort((left, right) => right.generated_at.localeCompare(left.generated_at))
+  }
+
+  async subscribeRealtime(onNotification: (notification: RealtimeNotification) => void, signal: AbortSignal): Promise<() => void> {
+    const ticketResponse = await fetch(`${this.#baseUrl}/v1/realtime-ticket`, {
+      method: 'POST',
+      headers: { authorization: `Bearer ${this.#endpointToken}`, 'content-type': 'application/json' },
+      body: JSON.stringify({ cursor: this.#cursor }),
+      cache: 'no-store',
+      signal,
+    })
+    if (!ticketResponse.ok) throw RelayClientError.fromStatus(ticketResponse.status)
+    const body = await ticketResponse.json() as { ticket?: unknown }
+    if (typeof body.ticket !== 'string') throw new RelayClientError('Relay returned an invalid realtime ticket.', 'invalid_response')
+
+    const base = new URL(this.#baseUrl)
+    base.protocol = base.protocol === 'https:' ? 'wss:' : 'ws:'
+    base.pathname = `${base.pathname.replace(/\/$/u, '')}/v1/realtime`
+    base.search = ''
+    base.searchParams.set('ticket', body.ticket)
+    const socket = new WebSocket(base)
+    const close = () => socket.close()
+    signal.addEventListener('abort', close, { once: true })
+    socket.addEventListener('message', (event) => {
+      try {
+        const notification = JSON.parse(String(event.data)) as RealtimeNotification
+        if ((notification.type === 'connected' || notification.type === 'envelope_available') && typeof notification.cursor === 'string') onNotification(notification)
+      } catch { /* Availability hints are not authoritative; HTTP inbox remains so. */ }
+    })
+    socket.addEventListener('error', close, { once: true })
+    return () => { signal.removeEventListener('abort', close); close() }
   }
 
   async loadLatestCachedReport(): Promise<ProjectReport | null> {
@@ -126,6 +160,10 @@ export class RelayClient {
     })
     if (response.status !== 204 && response.status !== 404) throw RelayClientError.fromStatus(response.status)
   }
+}
+
+function cursorFromMessages(messages: unknown[]): string {
+  return messages.map((item) => typeof item === 'object' && item !== null ? String((item as Record<string, unknown>).message_id ?? '') : '').join('|') || 'empty'
 }
 
 function isEnvelope(value: unknown): value is EncryptedEnvelope {

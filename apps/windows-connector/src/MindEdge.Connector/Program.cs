@@ -1,6 +1,7 @@
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Net.WebSockets;
 using MindEdge.Connector.Core.Evidence;
 using MindEdge.Connector.Core.Adapters;
 using MindEdge.Connector.Core.Identity;
@@ -172,24 +173,71 @@ try
         {
             using var shutdown = new CancellationTokenSource();
             Console.CancelKeyPress += (_, eventArgs) => { eventArgs.Cancel = true; shutdown.Cancel(); };
-            Console.Error.WriteLine("MindEdge connector is polling the encrypted inbox. Press Ctrl+C to stop.");
+            Console.Error.WriteLine("MindEdge connector is listening for encrypted inbox updates. Press Ctrl+C to stop.");
+            string? cursor = null;
+            var pollFallbackUntil = DateTimeOffset.MinValue;
             while (!shutdown.IsCancellationRequested)
             {
+                ClientWebSocket? socket = null;
                 try
                 {
-                    var results = await ProcessRemoteCommandsAsync(shutdown.Token);
-                    foreach (var result in results) WriteJson(result);
-                    var taskStore = new AgentTaskStore(stateDirectory);
-                    var lifecycle = new LifecycleController(taskStore);
-                    var guardEvents = await new ResourceGuard(taskStore, new CliAdapterStore(stateDirectory), lifecycle)
-                        .EnforceAsync(shutdown.Token);
-                    foreach (var guardEvent in guardEvents) WriteJson(guardEvent);
+                    var trust = await endpointTrustStore.LoadAsync(shutdown.Token)
+                        ?? throw new InvalidOperationException("Device is not paired.");
+                    if (DateTimeOffset.UtcNow < pollFallbackUntil)
+                    {
+                        foreach (var result in await ProcessRemoteCommandsAsync(shutdown.Token)) WriteJson(result);
+                        var taskStore = new AgentTaskStore(stateDirectory);
+                        foreach (var guardEvent in await new ResourceGuard(taskStore, new CliAdapterStore(stateDirectory), new LifecycleController(taskStore))
+                            .EnforceAsync(shutdown.Token)) WriteJson(guardEvent);
+                        cursor = CursorFromInbox(await relay.LoadInboxAsync(trust, shutdown.Token));
+                        await Task.Delay(TimeSpan.FromSeconds(5), shutdown.Token);
+                        continue;
+                    }
+
+                    socket = await relay.ConnectRealtimeAsync(trust, cursor, shutdown.Token);
+                        var messageBytes = new ArraySegment<byte>(new byte[4096]);
+                    while (socket.State == WebSocketState.Open && !shutdown.IsCancellationRequested)
+                    {
+                        using var payload = new MemoryStream();
+                        WebSocketReceiveResult received;
+                        do
+                        {
+                            received = await socket.ReceiveAsync(messageBytes, shutdown.Token);
+                            if (received.MessageType == WebSocketMessageType.Close) break;
+                            payload.Write(messageBytes.Array!, messageBytes.Offset, received.Count);
+                        } while (!received.EndOfMessage);
+                        if (received.MessageType == WebSocketMessageType.Close) break;
+                        using var notification = JsonDocument.Parse(payload.ToArray());
+                        var root = notification.RootElement;
+                        if (root.TryGetProperty("cursor", out var currentCursor)) cursor = currentCursor.GetString();
+                        if (root.TryGetProperty("type", out var type) && type.GetString() is "connected" or "envelope_available")
+                        {
+                            var reconciles = root.TryGetProperty("reconcile_required", out var required) && required.GetBoolean();
+                            var hasCursor = cursor is not null;
+                            var changed = cursor != currentCursor.GetString();
+                            cursor = currentCursor.GetString();
+                            if (type.GetString() == "envelope_available" || reconciles || (type.GetString() == "connected" && hasCursor && changed))
+                            {
+                                foreach (var result in await ProcessRemoteCommandsAsync(shutdown.Token)) WriteJson(result);
+                                var inbox = await relay.LoadInboxAsync(trust, shutdown.Token);
+                                cursor = CursorFromInbox(inbox);
+                                var taskStore = new AgentTaskStore(stateDirectory);
+                                foreach (var guardEvent in await new ResourceGuard(taskStore, new CliAdapterStore(stateDirectory), new LifecycleController(taskStore))
+                                    .EnforceAsync(shutdown.Token)) WriteJson(guardEvent);
+                            }
+                        }
+                    }
                 }
-                catch (Exception exception) when (exception is HttpRequestException or RelayRequestException)
+                catch (Exception exception) when (exception is HttpRequestException or RelayRequestException or WebSocketException)
                 {
                     Console.Error.WriteLine($"Relay unavailable: {exception.Message}");
+                    pollFallbackUntil = DateTimeOffset.UtcNow.AddMinutes(2);
                 }
-                try { await Task.Delay(TimeSpan.FromSeconds(3), shutdown.Token); }
+                finally { socket?.Dispose(); }
+                try
+                {
+                    await Task.Delay(TimeSpan.FromSeconds(5), shutdown.Token);
+                }
                 catch (OperationCanceledException) { break; }
             }
             return 0;
@@ -218,6 +266,8 @@ catch (Exception exception) when (exception is ProjectScopeException or Argument
 }
 
 void WriteJson<T>(T value) => Console.WriteLine(JsonSerializer.Serialize(value, serializerOptions));
+
+string CursorFromInbox(IReadOnlyList<EncryptedEnvelope> inbox) => string.Join('|', inbox.Select(item => item.MessageId));
 
 async Task<IReadOnlyList<RemoteCommandResult>> ProcessRemoteCommandsAsync(CancellationToken cancellationToken = default)
 {

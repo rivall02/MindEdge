@@ -20,7 +20,7 @@ The current implementation covers the V-01 permission-boundary baseline and loca
 - protocol `1.0` local report generation validated against the canonical schema.
 - bounded local secret redaction for common tokens, credentials, bearer headers, private keys, and connection strings.
 
-It is currently a CLI, not an installed Windows service. Pairing keys, endpoint trust, and enrolled recovery-key material use Windows DPAPI. Recovery enrollment arrives only inside the paired end-to-end encrypted channel. Once enrolled, every report also receives a recovery-key-encrypted copy addressed to the account recovery vault; the relay never receives the plaintext key or report. It can send encrypted reports, poll for encrypted instructions, enforce the approved project and executable scope, and run the supplied test agent. Real Codex/Claude/Gemini adapters and production packaging are not validated.
+It is currently a CLI, not an installed Windows service. Pairing keys, endpoint trust, and enrolled recovery-key material use Windows DPAPI. Recovery enrollment arrives only inside the paired end-to-end encrypted channel. Once enrolled, every report also receives a recovery-key-encrypted copy addressed to the account recovery vault; the relay never receives the plaintext key or report. The `run` command listens on an authenticated, one-time-ticket WebSocket for inbox availability and fetches ciphertext over the authenticated HTTP inbox. On disconnect it reconciles the inbox before waiting, then uses bounded polling while retrying realtime. Reconnect never resumes an agent. Real Codex/Claude/Gemini adapters and production packaging are not validated.
 
 Commands:
 
@@ -54,7 +54,7 @@ Kemampuan yang tersedia:
 - Observasi metadata berkas yang dibatasi, observasi proses setelah PID dikaitkan secara eksplisit, dan laporan protokol `1.0` yang divalidasi terhadap skema.
 - Penyaringan rahasia lokal untuk token, kredensial, bearer header, private key, dan connection string yang umum.
 
-Saat ini connector berupa CLI, belum layanan Windows terpasang. Kunci pairing, kepercayaan endpoint, dan material kunci pemulihan yang didaftarkan dilindungi Windows DPAPI. Pendaftaran kunci pemulihan hanya masuk melalui kanal endpoint yang terenkripsi ujung ke ujung. Setelah aktif, setiap laporan juga memiliki salinan yang dienkripsi dengan kunci pemulihan dan ditujukan ke vault akun; relay tidak menerima kunci atau laporan plaintext. Connector dapat mengirim laporan terenkripsi, memeriksa instruksi terenkripsi, membatasi akses sesuai proyek dan executable yang disetujui, serta menjalankan agent uji. Adapter Codex/Claude/Gemini asli dan paket produksi belum divalidasi.
+Saat ini connector berupa CLI, belum layanan Windows terpasang. Kunci pairing, kepercayaan endpoint, dan material kunci pemulihan yang didaftarkan dilindungi Windows DPAPI. Pendaftaran kunci pemulihan hanya masuk melalui kanal endpoint yang terenkripsi ujung ke ujung. Setelah aktif, setiap laporan juga memiliki salinan yang dienkripsi dengan kunci pemulihan dan ditujukan ke vault akun; relay tidak menerima kunci atau laporan plaintext. Perintah `run` mendengarkan WebSocket bertiket sekali pakai untuk sinyal ketersediaan inbox, lalu mengambil ciphertext melalui inbox HTTP terautentikasi. Saat koneksi putus, connector menyelaraskan inbox sebelum menunggu, lalu memakai polling berbatas sambil mencoba realtime kembali. Reconnect tidak pernah melanjutkan agent otomatis. Adapter Codex/Claude/Gemini asli dan paket produksi belum divalidasi.
 
 Perintah:
 
