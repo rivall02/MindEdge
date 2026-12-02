@@ -97,7 +97,6 @@ export default function App() {
         else setRelayState('error')
       }
     }
-    void refresh()
     let timer = 0
     let unsubscribe: (() => void) | undefined
     const startPollingFallback = () => { window.clearInterval(timer); timer = window.setInterval(refresh, 30_000) }
@@ -318,10 +317,10 @@ export default function App() {
         <p className="section-label">{t('Devices')}</p>
         <div className="device-card glass-card">
           <GlassReflection />
-          <div className="status-row"><span className={`status-dot ${relayState === 'live' ? 'safe' : ''}`} />{pairedEndpoint?.deviceName ?? t('No state yet')}</div>
-          <p>Windows · {t(relayState === 'live' ? 'connected' : relayState)}</p>
+          <div className="status-row"><span className="status-dot" />{pairedEndpoint?.deviceName ?? t('No state yet')}</div>
+          <p>Windows · {t('Device connection unverified')}</p>
           <div className="device-rule" />
-          <span className="device-meta"><ShieldCheck aria-hidden="true" />{t('Encrypted relay active')}</span>
+          <span className="device-meta"><ShieldCheck aria-hidden="true" />{t('End-to-end encrypted reports')}</span>
           {pairedEndpoints.length > 1 && <select className="device-select" aria-label={t('Select paired device')} value={pairedEndpoint?.clientEndpointId} onChange={(event) => setSelectedEndpointId(event.target.value)}>{pairedEndpoints.map((endpoint) => <option value={endpoint.clientEndpointId} key={endpoint.clientEndpointId}>{endpoint.deviceName}</option>)}</select>}
           {session !== 'preview' && <button className="add-device" type="button" onClick={() => setPairingMode(true)}><Plus aria-hidden="true" />{t('Add device')}</button>}
         </div>
@@ -373,7 +372,7 @@ export default function App() {
                 <h3>{report ? translateReportText(language, report.current_work) : t('Send a report from the Windows connector to begin')}</h3>
                 <p>{report?.required_user_action ? translateReportText(language, report.required_user_action) : report?.limitations[0] ? translateReportText(language, report.limitations[0]) : t('No verified evidence is available yet')}</p>
               </div>
-              {report && <p className="report-timestamp">{t('Report received')}: {new Date(report.generated_at).toLocaleString(language === 'id' ? 'id-ID' : 'en-US')}. {t('This snapshot was sent manually from Windows.')}</p>}
+              {report && <p className="report-timestamp">{t('Report generated')}: {new Date(report.generated_at).toLocaleString(language === 'id' ? 'id-ID' : 'en-US')}. {t('Current device status is not verified by this report.')}</p>}
             </section>
 
             {projectReports.length > 0 && <section className="glass-card history-card reveal" aria-labelledby="history-title"><h2 id="history-title">{t('Report history')}</h2><ol className="report-history">{projectReports.slice(0, 20).map((item) => <li key={item.report_id}><time dateTime={item.generated_at}>{new Date(item.generated_at).toLocaleString(language === 'id' ? 'id-ID' : 'en-US')}</time><span>{t(item.task_state)}</span><span>{translateReportText(language, item.current_work)}</span></li>)}</ol></section>}
@@ -419,7 +418,7 @@ export default function App() {
             <section className="glass-card health-card reveal">
               <GlassReflection />
               <h2>{t('Connection')}</h2>
-              <div className="status-row"><span className={`status-dot ${relayState === 'live' ? 'safe' : ''}`} />{t(relayState === 'live' ? 'Connected to relay' : relayState === 'cached' ? 'Showing saved report' : relayState === 'loading' ? 'Checking relay' : 'Relay unavailable')}</div>
+              <div className="status-row"><span className="status-dot" />{t(relayState === 'live' ? 'Relay reachable; device unverified' : relayState === 'cached' ? 'Showing saved report; relay unavailable' : relayState === 'loading' ? 'Checking relay' : 'Relay unavailable')}</div>
               <p>{report ? `${t('Report time')}: ${new Date(report.generated_at).toLocaleString(language === 'id' ? 'id-ID' : 'en-US')}` : t('No report received yet')}</p>
               <div className="divider" />
               {relayState !== 'live' && <button className="wake-button" type="button" onClick={() => void requestWake()}>{t('Attempt wake')}</button>}
