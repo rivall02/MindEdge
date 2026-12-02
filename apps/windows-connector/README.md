@@ -40,6 +40,8 @@ Set `MINDEDGE_STATE_DIR` to override the default `%LocalAppData%\MindEdge\Connec
 
 Run `npm run test:connector` from the repository root.
 
+Resource profiles can be changed per project and adapter with `configure-limits <project> <adapter> <minutes> <ram-bytes> <battery-percent> <cpu-percent> <network-bytes> <temperature-celsius>`. The connector samples CPU and memory, pauses a breached task, and sends a report with observed evidence and an explicit approval requirement. Process network usage and hardware temperature currently report `unavailable` on this connector; their configured thresholds are not enforced until supported telemetry is integrated and validated.
+
 The release scripts require a trusted Authenticode publisher certificate. `scripts/package-release.ps1 -Version <semver> -CertificateThumbprint <thumbprint>` publishes and signs a self-contained Windows executable and the installer script. `scripts/install-release.ps1 -SourceDirectory <release/payload>` checks the executable signature and publisher manifest, then installs a versioned per-user copy with a limited scheduled task. Repeat with another version for upgrade; point the installer at an earlier signed payload for rollback, or use `-Repair` for the same version. `scripts/disable-connector.ps1 -ConnectorExe <installed exe>` stops the task and deletes local pairing/recovery keys. It does not revoke a remote relay credential; operators must verify revocation separately. No production publisher certificate or signed artifact is included in this repository.
 
 ---
@@ -73,5 +75,7 @@ Perintah:
 - `poll-once` dan `run`
 
 Atur `MINDEDGE_STATE_DIR` untuk mengganti direktori state bawaan `%LocalAppData%\MindEdge\Connector`. Jalankan `npm run test:connector` dari root repository.
+
+Profil sumber daya per proyek dan adapter dapat diatur dengan `configure-limits <proyek> <adapter> <menit> <ram-byte> <persen-baterai> <persen-cpu> <byte-jaringan> <suhu-celsius>`. Connector mengukur CPU dan memori, menjeda tugas saat batas terlampaui, dan mengirim laporan berisi bukti serta kebutuhan persetujuan eksplisit. Penggunaan jaringan per proses dan suhu perangkat saat ini ditandai `unavailable`; ambang tersebut belum ditegakkan sampai telemetrinya terintegrasi dan tervalidasi.
 
 Rilis bertanda tangan membutuhkan sertifikat Authenticode tepercaya milik penerbit. Jalankan `scripts/package-release.ps1 -Version <semver> -CertificateThumbprint <thumbprint>` pada mesin rilis yang memiliki sertifikat; pengguna memasang payload lewat `install-release.ps1 -SourceDirectory <payload>`. Instalasi per pengguna memakai Scheduled Task dengan `RunLevel Limited`; versi sebelumnya tetap tersedia untuk rollback. Repair memakai switch `-Repair`. Untuk menonaktifkan, jalankan `disable-connector.ps1 -ConnectorExe <path>`; ini menghentikan polling dan menghapus kunci lokal, tetapi tidak dapat mengklaim pencabutan kredensial yang sudah tersimpan relay-side. Uninstall task mempertahankan data; hapus data secara manual hanya setelah ekspor/keputusan pemulihan.

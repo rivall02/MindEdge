@@ -171,6 +171,13 @@ try
             WriteJson(configured);
             return 0;
         }
+        case ["configure-limits", var projectId, var adapterId, var minutes, var ramBytes, var battery, var cpu, var networkBytes, var temperature]:
+        {
+            var configured = await new CliAdapterStore(stateDirectory).ConfigureLimitsAsync(projectId, adapterId,
+                int.Parse(minutes), long.Parse(ramBytes), int.Parse(battery), double.Parse(cpu), long.Parse(networkBytes), int.Parse(temperature));
+            WriteJson(configured);
+            return 0;
+        }
         case ["poll-once"]:
         {
             var results = await ProcessRemoteCommandsAsync();
@@ -196,7 +203,7 @@ try
                         foreach (var result in await ProcessRemoteCommandsAsync(shutdown.Token)) WriteJson(result);
                         var taskStore = new AgentTaskStore(stateDirectory);
                         foreach (var guardEvent in await new ResourceGuard(taskStore, new CliAdapterStore(stateDirectory), new LifecycleController(taskStore))
-                            .EnforceAsync(shutdown.Token)) WriteJson(guardEvent);
+                            .EnforceAsync(shutdown.Token)) { WriteJson(guardEvent); await SendGuardReportAsync(guardEvent, trust, shutdown.Token); }
                         cursor = CursorFromInbox(await relay.LoadInboxAsync(trust, shutdown.Token));
                         await Task.Delay(TimeSpan.FromSeconds(5), shutdown.Token);
                         continue;
@@ -231,7 +238,7 @@ try
                                 cursor = CursorFromInbox(inbox);
                                 var taskStore = new AgentTaskStore(stateDirectory);
                                 foreach (var guardEvent in await new ResourceGuard(taskStore, new CliAdapterStore(stateDirectory), new LifecycleController(taskStore))
-                                    .EnforceAsync(shutdown.Token)) WriteJson(guardEvent);
+                                    .EnforceAsync(shutdown.Token)) { WriteJson(guardEvent); await SendGuardReportAsync(guardEvent, trust, shutdown.Token); }
                             }
                         }
                     }
@@ -276,6 +283,25 @@ catch (Exception exception) when (exception is ProjectScopeException or Argument
 void WriteJson<T>(T value) => Console.WriteLine(JsonSerializer.Serialize(value, serializerOptions));
 
 string CursorFromInbox(IReadOnlyList<EncryptedEnvelope> inbox) => string.Join('|', inbox.Select(item => item.MessageId));
+
+async Task SendGuardReportAsync(ResourceGuardEvent guardEvent, EndpointTrust trust, CancellationToken cancellationToken)
+{
+    var task = await new AgentTaskStore(stateDirectory).GetRequiredAsync(guardEvent.TaskId, cancellationToken);
+    var registry = await new ProjectRegistryStore(stateDirectory, pathPolicy).LoadAsync(cancellationToken);
+    var identity = await new DeviceIdentityStore(stateDirectory, "0.1.0-dev").LoadOrCreateAsync(cancellationToken);
+    var git = await new GitEvidenceCollector(registry).ObserveAsync(task.ProjectId, cancellationToken);
+    var files = new FileEvidenceCollector(registry).Observe(task.ProjectId, TimeSpan.FromHours(24));
+    var report = new ProjectReportGenerator().Generate(identity, trust.AccountId, task.ProjectId, git, files,
+        adapterId: task.AdapterId, taskId: task.TaskId) with
+    {
+        CurrentWork = "Agent paused by a device safety threshold.",
+        Warnings = [guardEvent.Reason, guardEvent.Evidence],
+        RequiredUserAction = "Review the safety evidence and approve a resume explicitly.",
+    };
+    var now = DateTimeOffset.UtcNow;
+    await relay.SendEnvelopeAsync(trust, EnvelopeCrypto.Encrypt(report, trust, "report", now, now.AddDays(7)), cancellationToken);
+    await SendRecoveryCopyAsync(report, trust, now, cancellationToken);
+}
 
 async Task<IReadOnlyList<RemoteCommandResult>> ProcessRemoteCommandsAsync(CancellationToken cancellationToken = default)
 {
