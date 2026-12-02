@@ -131,6 +131,14 @@ try
             WriteJson(new { paired = true, device_id = pending.DeviceEndpointId, client_endpoint_id = completion.ClientEndpointId });
             return 0;
         }
+        case ["disable"]:
+        {
+            endpointTrustStore.Delete();
+            pendingPairingStore.Delete();
+            recoveryKeyStore.Delete();
+            WriteJson(new { connector_state = "disabled_and_local_trust_revoked", polling = false, paired_credentials_removed = true, relay_revocation = "not_confirmed; revoke this device in the account or re-pair after enabling" });
+            return 0;
+        }
         case ["send-report", var projectId]:
         {
             var trust = await endpointTrustStore.LoadAsync()
@@ -255,7 +263,7 @@ try
             return 0;
         }
         default:
-            Console.Error.WriteLine("Commands: identity | register-project <id> <absolute-path> | list-projects | observe-git <id> | report <id> | pair-start <relay-url> | pair-confirm | send-report <project-id> | configure-adapter <project-id> <adapter-id> <exe-path> [prefix-args...] | poll-once | run | validate-project <absolute-path>");
+            Console.Error.WriteLine("Commands: identity | register-project <id> <absolute-path> | list-projects | observe-git <id> | report <id> | pair-start <relay-url> | pair-confirm | disable | send-report <project-id> | configure-adapter <project-id> <adapter-id> <exe-path> [prefix-args...] | poll-once | run | validate-project <absolute-path>");
             return 2;
     }
 }
