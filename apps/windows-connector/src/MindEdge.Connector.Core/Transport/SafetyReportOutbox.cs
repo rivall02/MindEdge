@@ -55,16 +55,17 @@ public sealed class SafetyReportOutbox(string stateDirectory)
                     pending[index] = item = item with { ReportSent = true };
                     await SaveAsync(pending, cancellationToken);
                 }
-                if (!item.AttentionSent)
-                {
-                    await sendAttention(cancellationToken);
-                    pending[index] = item = item with { AttentionSent = true };
-                    await SaveAsync(pending, cancellationToken);
-                }
                 if (!item.RecoverySent && item.Recovery is not null)
                 {
                     await sendEnvelope(item.Recovery, cancellationToken);
                     pending[index] = item = item with { RecoverySent = true };
+                    await SaveAsync(pending, cancellationToken);
+                }
+                // An optional provider alert must never delay either encrypted report destination.
+                if (!item.AttentionSent)
+                {
+                    await sendAttention(cancellationToken);
+                    pending[index] = item = item with { AttentionSent = true };
                     await SaveAsync(pending, cancellationToken);
                 }
                 pending.RemoveAt(index--);

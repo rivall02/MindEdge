@@ -190,6 +190,9 @@ try
         safetyOutbox.FlushAsync(trust,
             (item, _) => { sentMessageIds.Add(item.MessageId); return Task.CompletedTask; },
             _ => throw new HttpRequestException("notification unavailable")));
+    Check("notification failure cannot delay encrypted recovery report", () =>
+        sentMessageIds.Count(id => id == encrypted.MessageId) == 1 &&
+        sentMessageIds.Count(id => id == recoveryEnvelope.MessageId) == 1);
     await new SafetyReportOutbox(stateRoot).FlushAsync(trust,
         (item, _) => { sentMessageIds.Add(item.MessageId); return Task.CompletedTask; },
         _ => Task.CompletedTask);
