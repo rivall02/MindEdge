@@ -20,7 +20,7 @@ The current implementation covers the V-01 permission-boundary baseline and loca
 - protocol `1.0` local report generation validated against the canonical schema.
 - bounded local secret redaction for common tokens, credentials, bearer headers, private keys, and connection strings.
 
-It is currently a CLI, not an installed Windows service. Pairing keys, endpoint trust, and enrolled recovery-key material use Windows DPAPI. Recovery enrollment arrives only inside the paired end-to-end encrypted channel. Once enrolled, every report also receives a recovery-key-encrypted copy addressed to the account recovery vault; the relay never receives the plaintext key or report. The `run` command listens on an authenticated, one-time-ticket WebSocket for inbox availability and fetches ciphertext over the authenticated HTTP inbox. On disconnect it reconciles the inbox before waiting, then uses bounded polling while retrying realtime. Reconnect never resumes an agent. Real Codex/Claude/Gemini adapters and production packaging are not validated.
+It is currently a CLI, not an installed Windows service. Pairing keys, endpoint trust, and enrolled recovery-key material use Windows DPAPI. Recovery enrollment arrives only inside the paired end-to-end encrypted channel. Once enrolled, every report also receives a recovery-key-encrypted copy addressed to the account recovery vault; the relay never receives the plaintext key or report. The `run` command listens on an authenticated, one-time-ticket WebSocket for inbox availability and fetches ciphertext over the authenticated HTTP inbox. On disconnect it reconciles the inbox before waiting, then uses bounded polling while retrying realtime. Reconnect never resumes an agent. An experimental Codex CLI profile is validated for `codex-cli 0.171.0-alpha.13.2`; Claude/Gemini adapters and production packaging are not validated.
 
 Commands:
 
@@ -33,10 +33,13 @@ Commands:
 - `pair-start <relay-url>` and `pair-confirm`
 - `send-report <project-id>`
 - `configure-adapter <project-id> <adapter-id> <exe-path> [prefix-args...]`
+- `configure-codex <project-id> <codex.exe>`
 - `poll-once` and `run`
 - `disable` to delete local DPAPI pairing/recovery keys; it does not claim remote revocation
 
 Set `MINDEDGE_STATE_DIR` to override the default `%LocalAppData%\MindEdge\Connector` state directory.
+
+`configure-codex` verifies the executable's version response and stores an explicit capability profile before granting it to that project. The profile launches `codex exec` in ephemeral, read-only, noninteractive JSON mode. MindEdge records only bounded event counts, task state, CLI version, and command-execution counts; it never persists Codex message or command text. Ordinary instructions, whole-process-tree pause, approval-gated resume, and force-stop fallback are verified for the version above. Progress text, logs, and safe stop are explicitly unsupported.
 
 Run `npm run test:connector` from the repository root.
 
@@ -61,7 +64,7 @@ Kemampuan yang tersedia:
 - Observasi metadata berkas yang dibatasi, observasi proses setelah PID dikaitkan secara eksplisit, dan laporan protokol `1.0` yang divalidasi terhadap skema.
 - Penyaringan rahasia lokal untuk token, kredensial, bearer header, private key, dan connection string yang umum.
 
-Saat ini connector berupa CLI, belum layanan Windows terpasang. Kunci pairing, kepercayaan endpoint, dan material kunci pemulihan yang didaftarkan dilindungi Windows DPAPI. Pendaftaran kunci pemulihan hanya masuk melalui kanal endpoint yang terenkripsi ujung ke ujung. Setelah aktif, setiap laporan juga memiliki salinan yang dienkripsi dengan kunci pemulihan dan ditujukan ke vault akun; relay tidak menerima kunci atau laporan plaintext. Perintah `run` mendengarkan WebSocket bertiket sekali pakai untuk sinyal ketersediaan inbox, lalu mengambil ciphertext melalui inbox HTTP terautentikasi. Saat koneksi putus, connector menyelaraskan inbox sebelum menunggu, lalu memakai polling berbatas sambil mencoba realtime kembali. Reconnect tidak pernah melanjutkan agent otomatis. Adapter Codex/Claude/Gemini asli dan paket produksi belum divalidasi.
+Saat ini connector berupa CLI, belum layanan Windows terpasang. Kunci pairing, kepercayaan endpoint, dan material kunci pemulihan yang didaftarkan dilindungi Windows DPAPI. Pendaftaran kunci pemulihan hanya masuk melalui kanal endpoint yang terenkripsi ujung ke ujung. Setelah aktif, setiap laporan juga memiliki salinan yang dienkripsi dengan kunci pemulihan dan ditujukan ke vault akun; relay tidak menerima kunci atau laporan plaintext. Perintah `run` mendengarkan WebSocket bertiket sekali pakai untuk sinyal ketersediaan inbox, lalu mengambil ciphertext melalui inbox HTTP terautentikasi. Saat koneksi putus, connector menyelaraskan inbox sebelum menunggu, lalu memakai polling berbatas sambil mencoba realtime kembali. Reconnect tidak pernah melanjutkan agent otomatis. Profil Codex CLI eksperimental telah divalidasi untuk `codex-cli 0.171.0-alpha.13.2`; adapter Claude/Gemini dan paket produksi belum divalidasi.
 
 Perintah:
 
@@ -74,9 +77,12 @@ Perintah:
 - `pair-start <relay-url>` dan `pair-confirm`
 - `send-report <project-id>`
 - `configure-adapter <project-id> <adapter-id> <exe-path> [prefix-args...]`
+- `configure-codex <project-id> <codex.exe>`
 - `poll-once` dan `run`
 
 Atur `MINDEDGE_STATE_DIR` untuk mengganti direktori state bawaan `%LocalAppData%\MindEdge\Connector`. Jalankan `npm run test:connector` dari root repository.
+
+`configure-codex` memverifikasi respons versi executable dan menyimpan profil kemampuan eksplisit sebelum memberikan izin pada proyek tersebut. Profil menjalankan `codex exec` dalam mode sementara, read-only, noninteraktif, dan JSON. MindEdge hanya mencatat jumlah event yang dibatasi, status tugas, versi CLI, dan jumlah eksekusi perintah; teks pesan atau perintah Codex tidak pernah disimpan. Instruksi biasa, jeda seluruh process tree, resume dengan persetujuan, dan fallback berhenti paksa telah diverifikasi untuk versi di atas. Teks progres, log, dan safe stop dinyatakan tidak didukung.
 
 Profil sumber daya per proyek dan adapter dapat diatur dengan `configure-limits <proyek> <adapter> <menit> <ram-byte> <persen-baterai> <persen-cpu> <byte-jaringan> <suhu-celsius>`. Saat `run` aktif, guard terpisah memeriksa tugas berjalan setiap lima detik, termasuk ketika inbox realtime sepi atau relay tidak tersedia. Connector mengukur CPU dan memori, menjeda tugas saat batas terlampaui, lalu mengantrekan laporan keselamatan yang hanya berisi ciphertext, bukti, dan kebutuhan persetujuan eksplisit. Pengiriman laporan dan perhatian umum dicoba ulang dari outbox lokal atomik selama `run` aktif; tahap yang telah dikonfirmasi tidak dikirim ulang. Laporan yang gagal sebelum dienkripsi/diantrekan masih memerlukan jalur pemulihan. Penggunaan jaringan per proses dan suhu perangkat saat ini ditandai `unavailable`; ambang tersebut belum ditegakkan sampai telemetrinya terintegrasi dan tervalidasi.
 

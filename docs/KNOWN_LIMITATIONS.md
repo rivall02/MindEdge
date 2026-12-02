@@ -2,7 +2,7 @@
 
 MindEdge is a development MVP. Use disposable projects and test accounts while validating it.
 
-- The generic allow-listed test agent works locally. Codex CLI has only a narrow disposable-directory probe; no real coding-agent adapter is supported yet.
+- The generic allow-listed test agent works locally. The experimental Codex CLI adapter is version-verified for `codex-cli 0.171.0-alpha.13.2`; other versions fail closed until revalidated. It observes bounded lifecycle event metadata, not progress text, logs, agent messages, or command text. Safe stop is unsupported, while an explicitly approved force-stop fallback is available.
 - The PWA shows encrypted reports and bounded controls, but the reported device state is a timestamped snapshot, not a guaranteed live agent state. The PWA install flow has not been verified on Android, iPhone, or iPad.
 - A relay and Windows connector can exchange encrypted messages locally. Remote mobile access, TLS deployment, managed hosting parity, and disaster recovery have not been rehearsed.
 - Telegram and WhatsApp generic alert adapters and account opt-in have local tests. Neither provider has been validated end to end with a live account. Notification delivery is best effort.
@@ -18,7 +18,7 @@ See the [open issues](OPEN_ISSUES.md) for acceptance criteria and the [pilot che
 
 MindEdge masih MVP pengembangan. Gunakan proyek sementara dan akun uji selama validasi.
 
-- Agent uji generik yang diizinkan bekerja secara lokal. Codex CLI baru diuji secara terbatas di direktori sementara; belum ada adapter agent coding nyata yang didukung.
+- Agent uji generik yang diizinkan bekerja secara lokal. Adapter Codex CLI eksperimental telah diverifikasi untuk `codex-cli 0.171.0-alpha.13.2`; versi lain ditolak sampai divalidasi ulang. Adapter hanya mengamati metadata event lifecycle yang dibatasi, bukan teks progres, log, pesan agent, atau teks perintah. Safe stop tidak didukung, sedangkan fallback berhenti paksa tersedia setelah persetujuan eksplisit.
 - PWA menampilkan laporan terenkripsi dan kontrol terbatas, tetapi status perangkat adalah ringkasan dengan cap waktu, bukan jaminan status agent langsung. Alur pemasangan PWA belum diverifikasi di Android, iPhone, atau iPad.
 - Relay dan connector Windows dapat bertukar pesan terenkripsi secara lokal. Akses seluler jarak jauh, deployment TLS, kesetaraan hosting terkelola, dan pemulihan bencana belum diuji.
 - Adapter peringatan umum Telegram dan WhatsApp serta persetujuan akun telah diuji secara lokal. Keduanya belum diuji menyeluruh dengan akun provider aktif. Pengiriman notifikasi bersifat upaya terbaik.

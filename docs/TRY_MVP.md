@@ -1,6 +1,6 @@
 # Try the MindEdge MVP locally
 
-This guide exercises the verified local path on one Windows computer: account, email verification, pairing, encrypted project report, and a test agent. Use a disposable test account and project. Real Codex/Claude/Gemini adapters and remote mobile deployment are not validated yet.
+This guide exercises the verified local path on one Windows computer: account, email verification, pairing, encrypted project report, and a test agent. Use a disposable test account and project. An experimental Codex CLI profile is version-verified, but Claude/Gemini adapters and remote mobile deployment are not validated yet.
 
 ## Requirements
 
@@ -98,14 +98,14 @@ Keep `run` open in terminal 3. The PWA will show the adapter on its next report.
 - Email delivery uses the local outbox unless a webhook is configured. Do not use it for a public service.
 - Pairing state is currently in relay memory and is lost on relay restart. The PWA stores no persistent pairing key.
 - Navigation and several dashboard cards still use prototype content. Treat only reports from a paired endpoint as live evidence.
-- There is no production installer, official Codex/Claude adapter, or WhatsApp/Telegram integration yet. Realtime WebSocket availability is implemented; HTTPS inbox retrieval remains authoritative.
+- There is no production installer or Claude adapter. The experimental Codex profile is limited to the validated CLI version and metadata-only observation. WhatsApp/Telegram providers still require live-account validation. Realtime WebSocket availability is implemented; HTTPS inbox retrieval remains authoritative.
 - This pre-release build changed the encrypted-envelope AAD to authenticate `message_id`. Reports created before that change cannot be decrypted by the new build; start this trial with fresh local state.
 
 ---
 
 # Coba MVP MindEdge secara lokal — Bahasa Indonesia
 
-Panduan ini menguji alur yang sudah diverifikasi pada satu komputer Windows: akun, verifikasi email, pairing, laporan proyek terenkripsi, dan agent uji. Gunakan akun serta proyek percobaan. Adapter Codex/Claude/Gemini asli dan deployment jarak jauh ke ponsel belum divalidasi.
+Panduan ini menguji alur yang sudah diverifikasi pada satu komputer Windows: akun, verifikasi email, pairing, laporan proyek terenkripsi, dan agent uji. Gunakan akun serta proyek percobaan. Profil Codex CLI eksperimental telah diverifikasi per versi, tetapi adapter Claude/Gemini dan deployment jarak jauh ke ponsel belum divalidasi.
 
 ## Persyaratan
 
@@ -199,5 +199,5 @@ Biarkan `run` terbuka di terminal 3. Adapter akan muncul di PWA setelah laporan 
 - Pengiriman email memakai kotak keluar lokal kecuali webhook dikonfigurasi. Jangan gunakan untuk layanan publik.
 - Status pairing masih berada dalam memori relay dan hilang saat relay dimulai ulang. PWA tidak menyimpan kunci pairing secara permanen.
 - Navigasi dan beberapa kartu dashboard masih berisi konten prototipe. Anggap hanya laporan dari endpoint yang telah dipasangkan sebagai bukti langsung.
-- Installer produksi, adapter resmi Codex/Claude, WebSocket, dan integrasi WhatsApp/Telegram belum tersedia.
+- Installer produksi dan adapter Claude belum tersedia. Profil Codex eksperimental terbatas pada versi CLI yang telah divalidasi dan observasi metadata saja. Provider WhatsApp/Telegram masih memerlukan validasi akun nyata.
 - Build pra-rilis ini mengubah AAD envelope terenkripsi agar `message_id` ikut diautentikasi. Laporan dari build sebelumnya tidak dapat didekripsi oleh build baru; mulai percobaan ini dengan state lokal baru.

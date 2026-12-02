@@ -6,7 +6,7 @@ MindEdge is an open-source personal intelligence platform built around user cont
 
 ## Current status
 
-The local vertical slice works: account verification, device pairing, encrypted project reports, bounded instructions, idempotency, and an emergency stop against the supplied test agent. A visual PWA, Node.js relay, versioned contracts, and .NET 10 Windows connector are in this repository. This is a development MVP, not a production service. Official coding-agent adapters, remote mobile deployment, signed installer, and independent security review remain open. Relay WebSocket updates have local tests but no mobile deployment validation.
+The local vertical slice works: account verification, device pairing, encrypted project reports, bounded instructions, idempotency, and an emergency stop against the supplied test agent. A visual PWA, Node.js relay, versioned contracts, and .NET 10 Windows connector are in this repository. This is a development MVP, not a production service. An experimental Codex CLI adapter is validated for one pinned version; other coding agents, remote mobile deployment, a production-signed installer, and independent security review remain open. Relay WebSocket updates have local tests but no mobile deployment validation.
 
 **Start here:** [Try the MindEdge MVP locally](docs/TRY_MVP.md).
 
@@ -33,7 +33,7 @@ MindEdge adalah platform kecerdasan pribadi sumber terbuka yang menempatkan kend
 
 ## Status saat ini
 
-Alur lokal sudah berjalan: verifikasi akun, pairing perangkat, laporan proyek terenkripsi, instruksi dengan batasan, idempotensi, dan penghentian darurat pada agent uji yang disediakan. Repository ini berisi PWA visual, relay Node.js, kontrak berversi, dan connector Windows .NET 10. Ini masih MVP pengembangan, belum layanan produksi. Adapter resmi untuk agent coding, akses seluler jarak jauh, installer bertanda tangan, dan audit keamanan independen masih terbuka. Pembaruan WebSocket relay telah diuji secara lokal tetapi belum divalidasi pada deployment seluler.
+Alur lokal sudah berjalan: verifikasi akun, pairing perangkat, laporan proyek terenkripsi, instruksi dengan batasan, idempotensi, dan penghentian darurat pada agent uji yang disediakan. Repository ini berisi PWA visual, relay Node.js, kontrak berversi, dan connector Windows .NET 10. Ini masih MVP pengembangan, belum layanan produksi. Adapter Codex CLI eksperimental telah divalidasi untuk satu versi yang dikunci; agent coding lain, akses seluler jarak jauh, installer produksi bertanda tangan, dan audit keamanan independen masih terbuka. Pembaruan WebSocket relay telah diuji secara lokal tetapi belum divalidasi pada deployment seluler.
 
 **Mulai di sini:** [Coba MVP MindEdge secara lokal](docs/TRY_MVP.md).
 

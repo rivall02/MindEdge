@@ -157,8 +157,15 @@ try
             var git = await new GitEvidenceCollector(registry).ObserveAsync(projectId);
             var files = new FileEvidenceCollector(registry).Observe(projectId, TimeSpan.FromHours(24));
             var configuredAdapter = (await new CliAdapterStore(stateDirectory).LoadAsync()).FirstOrDefault(item => item.ProjectId == projectId);
+            var latestTask = (await new AgentTaskStore(stateDirectory).LoadAsync()).Where(item =>
+                item.ProjectId == projectId && item.AdapterId == configuredAdapter?.AdapterId).MaxBy(item => item.UpdatedAt);
+            var codexObservation = latestTask is null ? null : await new CodexTaskObservationStore(stateDirectory).GetAsync(latestTask.TaskId);
+            var adapterContext = configuredAdapter is null || latestTask is null ? null : new AdapterReportContext(
+                configuredAdapter.AdapterId, configuredAdapter.Provider, configuredAdapter.ProviderVersion,
+                latestTask.AgentId, latestTask.TaskId, latestTask.State, codexObservation?.EventCount,
+                codexObservation?.CommandExecutionCount, codexObservation?.InvalidEventCount);
             var report = new ProjectReportGenerator().Generate(identity, trust.AccountId, projectId, git, files,
-                adapterId: configuredAdapter?.AdapterId ?? "adapter_local_readonly");
+                adapterId: configuredAdapter?.AdapterId ?? "adapter_local_readonly", adapter: adapterContext);
             var createdAt = DateTimeOffset.UtcNow;
             var envelope = EnvelopeCrypto.Encrypt(report, trust, "report", createdAt, createdAt.AddDays(7));
             await relay.SendEnvelopeAsync(trust, envelope);
@@ -173,6 +180,17 @@ try
             registry.GetRequired(projectId);
             var configured = await new CliAdapterStore(stateDirectory).ConfigureAsync(
                 projectId, adapterId, executablePath, prefixArguments);
+            registry.GrantCapability(projectId, ProjectCapability.ExecuteAgent);
+            await registryStore.SaveAsync(registry);
+            WriteJson(configured);
+            return 0;
+        }
+        case ["configure-codex", var projectId, var executablePath]:
+        {
+            var registryStore = new ProjectRegistryStore(stateDirectory, pathPolicy);
+            var registry = await registryStore.LoadAsync();
+            registry.GetRequired(projectId);
+            var configured = await new CliAdapterStore(stateDirectory).ConfigureCodexAsync(projectId, executablePath);
             registry.GrantCapability(projectId, ProjectCapability.ExecuteAgent);
             await registryStore.SaveAsync(registry);
             WriteJson(configured);
@@ -328,7 +346,7 @@ try
             return 0;
         }
         default:
-            Console.Error.WriteLine("Commands: identity | register-project <id> <absolute-path> | list-projects | observe-git <id> | report <id> | pair-start <relay-url> | pair-confirm | disable | send-report <project-id> | configure-adapter <project-id> <adapter-id> <exe-path> [prefix-args...] | poll-once | run | validate-project <absolute-path>");
+            Console.Error.WriteLine("Commands: identity | register-project <id> <absolute-path> | list-projects | observe-git <id> | report <id> | pair-start <relay-url> | pair-confirm | disable | send-report <project-id> | configure-adapter <project-id> <adapter-id> <exe-path> [prefix-args...] | configure-codex <project-id> <codex.exe> | configure-limits ... | poll-once | run | validate-project <absolute-path>");
             return 2;
     }
 }
@@ -381,7 +399,7 @@ async Task<IReadOnlyList<RemoteCommandResult>> ProcessRemoteCommandsAsync(Cancel
         trust,
         registry,
         new CliAdapterStore(stateDirectory),
-        new CliAgentAdapter(taskStore),
+        new CliAgentAdapter(taskStore, new CodexTaskObservationStore(stateDirectory)),
         new LifecycleController(taskStore),
         new CommandLedger(stateDirectory),
         recoveryKeyStore);

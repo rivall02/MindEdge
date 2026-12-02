@@ -46,6 +46,7 @@ public sealed class LifecycleController(AgentTaskStore tasks)
     public async Task<AgentTaskRecord> StopAsync(string taskId, bool allowForceFallback, CancellationToken cancellationToken = default)
     {
         var task = await tasks.GetRequiredAsync(taskId, cancellationToken);
+        await tasks.SaveAsync(task with { State = "stopping", UpdatedAt = DateTimeOffset.UtcNow }, cancellationToken);
         using var process = Process.GetProcessById(task.ProcessId);
         var gracefulRequested = process.CloseMainWindow();
         if (gracefulRequested && await WaitForExitAsync(process, TimeSpan.FromSeconds(10), cancellationToken))
@@ -54,7 +55,11 @@ public sealed class LifecycleController(AgentTaskStore tasks)
             await tasks.SaveAsync(stopped, cancellationToken);
             return stopped;
         }
-        if (!allowForceFallback) throw new InvalidOperationException("Safe stop was unsupported or timed out; force-stop approval is required.");
+        if (!allowForceFallback)
+        {
+            await tasks.SaveAsync(task with { UpdatedAt = DateTimeOffset.UtcNow }, cancellationToken);
+            throw new InvalidOperationException("Safe stop was unsupported or timed out; force-stop approval is required.");
+        }
         process.Kill(entireProcessTree: true);
         await process.WaitForExitAsync(cancellationToken);
         var forced = task with { State = "stopped", UpdatedAt = DateTimeOffset.UtcNow };

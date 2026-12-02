@@ -172,6 +172,20 @@ try
     Check("report distinguishes observed evidence from unknown progress", () => report.TaskState == "running" && report.Limitations.Count > 0);
     ValidateReportAgainstCanonicalSchema(report);
 
+    var codexReport = new ProjectReportGenerator().Generate(
+        firstIdentity,
+        "account_validation",
+        "git-project",
+        dirtySnapshot,
+        fileSnapshot,
+        adapter: new AdapterReportContext(
+            "codex-cli", "codex", "0.171.0-alpha.13.2", "agent_codex", "task_codex",
+            "running", StructuredEventCount: 4, CommandExecutionCount: 0, InvalidEventCount: 0));
+    Check("Codex report surfaces bounded versioned metadata and honest limitations", () =>
+        codexReport.AdapterId == "codex-cli" && codexReport.TaskState == "running" &&
+        codexReport.VerificationResults.Any(value => value.Contains("version=0.171.0-alpha.13.2", StringComparison.Ordinal)) &&
+        codexReport.Limitations.Any(value => value.Contains("output text are not collected", StringComparison.Ordinal)));
+
     var secretText = "Authorization: Bearer abcdefghijklmnopqrstuvwxyz password=hunter2 api_key=sk-abcdefghijklmnopqrstuvwxyz123456";
     var redacted = new SecretRedactor().Redact(secretText);
     Check(
@@ -278,6 +292,19 @@ try
     await File.WriteAllTextAsync(scriptAdapter, "@echo off");
     await RejectsAsync<InvalidOperationException>("shell-script adapters are rejected", () =>
         adapters.ConfigureAsync("git-project", "adapter_bad", scriptAdapter, []));
+
+    var codexEvents = new CodexEventAccumulator();
+    const string privateAgentText = "private-agent-output-must-not-persist";
+    codexEvents.Accept(JsonSerializer.Serialize(new { type = "thread.started" }));
+    codexEvents.Accept(JsonSerializer.Serialize(new { type = "item.completed", item = new { type = "agent_message", text = privateAgentText } }));
+    codexEvents.Accept(JsonSerializer.Serialize(new { type = "turn.completed" }));
+    var codexObservationStore = new CodexTaskObservationStore(stateRoot);
+    await codexObservationStore.SaveAsync(new CodexTaskObservation("task_private_output", "validation", "completed",
+        codexEvents.EventCount, codexEvents.CommandExecutionCount, codexEvents.InvalidEventCount, DateTimeOffset.UtcNow));
+    var codexObservationText = await File.ReadAllTextAsync(Path.Combine(stateRoot, "codex-task-observations.json"));
+    Check("Codex JSON becomes bounded metadata without persisting agent text", () =>
+        codexEvents.Completed && !codexEvents.Failed && codexEvents.EventCount == 3 &&
+        !codexObservationText.Contains(privateAgentText, StringComparison.Ordinal));
 
     System.Security.Cryptography.CryptographicOperations.ZeroMemory(deviceKey);
     System.Security.Cryptography.CryptographicOperations.ZeroMemory(clientKey);

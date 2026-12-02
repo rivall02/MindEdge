@@ -92,6 +92,8 @@ These are the remaining implementation and validation gaps after the current ver
 
 ## P1 — Validate first real agent adapters and publish capability conformance
 
+**Status:** Implemented for the experimental, version-pinned Codex CLI profile. The combined disposable Windows validation verifies ordinary instruction, JSON metadata reduction, whole-tree pause, approval-gated resume, explicit unsupported safe stop, and approved force-stop fallback. Claude Code and Gemini CLI remain future adapters, not blockers for this first-adapter issue.
+
 **Problem:** The current adapter is a local generic allow-listed executable. Codex, Claude Code, and Gemini CLI have not been validated as real MindEdge adapters.
 
 **Acceptance criteria:**
@@ -237,6 +239,8 @@ Berikut celah implementasi dan validasi yang tersisa setelah alur vertikal saat 
 - Pelanggaran ambang menjeda secara aman sebagai bawaan, mengirim laporan berbasis bukti, dan memerlukan persetujuan untuk melanjutkan.
 
 ## P1 — Validasi adapter agent asli dan kepatuhan kemampuannya
+
+**Status:** Diimplementasikan untuk profil Codex CLI eksperimental yang dikunci per versi. Validasi Windows gabungan di direktori sementara memverifikasi instruksi biasa, reduksi metadata JSON, jeda seluruh process tree, resume dengan persetujuan, safe stop yang dinyatakan tidak didukung, dan fallback berhenti paksa setelah persetujuan. Claude Code dan Gemini CLI tetap menjadi adapter tahap berikutnya, bukan penghambat issue adapter pertama ini.
 
 **Masalah:** Adapter saat ini adalah executable generik lokal dalam daftar izin. Codex, Claude Code, dan Gemini CLI belum divalidasi sebagai adapter MindEdge asli.
 

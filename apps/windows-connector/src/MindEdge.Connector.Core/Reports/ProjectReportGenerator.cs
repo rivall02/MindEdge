@@ -3,6 +3,10 @@ using MindEdge.Connector.Core.Identity;
 
 namespace MindEdge.Connector.Core.Reports;
 
+public sealed record AdapterReportContext(string AdapterId, string Provider, string? ProviderVersion,
+    string AgentId, string TaskId, string TaskState, int? StructuredEventCount = null,
+    int? CommandExecutionCount = null, int? InvalidEventCount = null);
+
 public sealed class ProjectReportGenerator
 {
     public ProjectReport Generate(
@@ -13,20 +17,26 @@ public sealed class ProjectReportGenerator
         FileEvidenceSnapshot files,
         ProcessEvidenceSnapshot? process = null,
         string adapterId = "adapter_local_readonly",
-        string taskId = "task_observation")
+        string taskId = "task_observation",
+        AdapterReportContext? adapter = null)
     {
         var generatedAt = DateTimeOffset.UtcNow;
         var warnings = new List<string>();
-        var limitations = new List<string>
-        {
-            "No provider adapter is connected; task progress is unknown.",
-            "File evidence contains counts and timestamps only, never source content.",
-        };
+        var limitations = new List<string> { "File evidence contains counts and timestamps only, never source content." };
+        if (adapter is null) limitations.Insert(0, "No provider adapter is connected; task progress is unknown.");
+        else if (adapter.Provider == "codex")
+            limitations.Insert(0, "Codex progress and output text are not collected; only bounded lifecycle event metadata is observed.");
         if (files.Truncated) warnings.Add("File observation reached its safe limit and is incomplete.");
 
-        var currentWork = process is { State: "running" }
+        var currentWork = adapter is not null
+            ? $"{adapter.Provider} task state observed as {adapter.TaskState}."
+            : process is { State: "running" }
             ? $"Confirmed agent process is running ({process.ProcessName})."
             : "No confirmed running agent process is attached.";
+        var verificationResults = new List<string> { $"Git {git.Branch} at {git.Commit[..12]}; staged={git.StagedChanges}, unstaged={git.UnstagedChanges}." };
+        if (adapter is not null)
+            verificationResults.Add($"Adapter {adapter.AdapterId}; provider={adapter.Provider}; version={adapter.ProviderVersion ?? "unavailable"}; structured_events={adapter.StructuredEventCount?.ToString() ?? "unavailable"}; command_events={adapter.CommandExecutionCount?.ToString() ?? "unavailable"}.");
+        if (adapter?.InvalidEventCount > 0) warnings.Add($"Adapter ignored {adapter.InvalidEventCount} invalid or unsupported structured event(s).");
 
         return new ProjectReport(
             "report",
@@ -35,16 +45,16 @@ public sealed class ProjectReportGenerator
             accountId,
             device.DeviceId,
             projectId,
-            process?.AgentId ?? "agent_unbound",
-            taskId,
-            adapterId,
+            adapter?.AgentId ?? process?.AgentId ?? "agent_unbound",
+            adapter?.TaskId ?? taskId,
+            adapter?.AdapterId ?? adapterId,
             generatedAt,
-            process?.State == "running" ? "running" : "unknown",
+            adapter?.TaskState ?? (process?.State == "running" ? "running" : "unknown"),
             "online",
             [],
             currentWork,
             [$"{files.RecentlyModifiedFiles} file(s) changed in the observation window."],
-            [$"Git {git.Branch} at {git.Commit[..12]}; staged={git.StagedChanges}, unstaged={git.UnstagedChanges}."],
+            verificationResults,
             [],
             warnings,
             null,

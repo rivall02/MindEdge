@@ -20,16 +20,22 @@ try
     var project = registry.Register("codex-validation", projectRoot,
         ProjectCapability.ReadMetadata, ProjectCapability.ExecuteAgent);
     var adapters = new CliAdapterStore(stateRoot);
-    var adapter = await adapters.ConfigureAsync("codex-validation", "codex-cli",
-        codexPath, ["exec", "--ephemeral", "--ignore-user-config", "--sandbox", "read-only",
-            "--skip-git-repo-check", "--json"]);
+    var adapter = await adapters.ConfigureCodexAsync("codex-validation", codexPath);
     var tasks = new AgentTaskStore(stateRoot);
+    var observationStore = new CodexTaskObservationStore(stateRoot);
     var lifecycle = new LifecycleController(tasks);
-    task = await new CliAgentAdapter(tasks).StartAsync(adapter, project, "task_codex_validation",
+    task = await new CliAgentAdapter(tasks, observationStore).StartAsync(adapter, project, "task_codex_validation",
         "agent_codex_validation",
         "In the shell, run PowerShell Start-Sleep for 30 seconds, then reply with the single word complete. Do not read or modify files.");
 
-    await Task.Delay(TimeSpan.FromSeconds(2));
+    CodexTaskObservation? runningObservation = null;
+    for (var attempt = 0; attempt < 100 && runningObservation is null; attempt++)
+    {
+        await Task.Delay(100);
+        var candidate = await observationStore.GetAsync(task.TaskId);
+        if (candidate is { EventCount: > 0 }) runningObservation = candidate;
+    }
+    if (runningObservation is null) throw new InvalidOperationException("Codex emitted no bounded JSON lifecycle event before control validation.");
     using (var process = Process.GetProcessById(task.ProcessId))
         if (process.HasExited) throw new InvalidOperationException("Codex exited before lifecycle controls could be validated.");
 
@@ -51,15 +57,27 @@ try
 
     var stopped = await lifecycle.StopAsync(task.TaskId, allowForceFallback: true);
     if (stopped.State != "stopped") throw new InvalidOperationException("Force-stop fallback did not stop Codex.");
+    CodexTaskObservation? observation = null;
+    for (var attempt = 0; attempt < 50 && observation?.State != "stopped"; attempt++)
+    {
+        await Task.Delay(100);
+        observation = await observationStore.GetAsync(task.TaskId);
+    }
+    if (observation is null || observation.State != "stopped" || observation.EventCount == 0)
+        throw new InvalidOperationException($"Codex structured lifecycle metadata was incomplete (state={observation?.State ?? "missing"}, events={observation?.EventCount ?? 0}).");
 
     Console.WriteLine(JsonSerializer.Serialize(new
     {
         cli = "codex",
         adapter_id = adapter.AdapterId,
+        cli_version = adapter.ProviderVersion,
+        capabilities = adapter.CapabilityStates,
         pause_process_tree = "verified",
         resume_after_approval = "verified",
         safe_stop = "unsupported",
         force_stop_fallback = "verified",
+        structured_event_metadata = "verified_without_agent_text",
+        observed_event_count = observation.EventCount,
         project = "disposable_empty_directory",
     }, new JsonSerializerOptions { WriteIndented = true }));
 }
