@@ -2,6 +2,8 @@ export type Language = 'en' | 'id'
 
 const indonesian: Record<string, string> = {
   'Language': 'Bahasa',
+  'Install app': 'Pasang aplikasi',
+  'On Android or desktop, open the browser menu and choose Install app. On iPhone or iPad, tap Share, then Add to Home Screen. Installation requires HTTPS or localhost.': 'Di Android atau desktop, buka menu browser lalu pilih Pasang aplikasi. Di iPhone atau iPad, ketuk Bagikan, lalu Tambahkan ke Layar Utama. Pemasangan memerlukan HTTPS atau localhost.',
   'Workspace': 'Ruang kerja',
   'Overview': 'Ringkasan',
   'Devices': 'Perangkat',

@@ -79,7 +79,14 @@ button:focus-visible { outline: 3px solid rgba(255, 255, 255, 0.92); outline-off
 .app-shell > .sr-only { position: relative; z-index: 1; }
 
 .access-shell { display: block; }
-.access-language { position: fixed; z-index: 30; top: 18px; right: 20px; }
+.access-language { position: fixed; z-index: 30; top: 18px; right: 20px; display: flex; align-items: flex-start; gap: 8px; }
+.install-app { position: relative; }
+.install-app-button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 46px; padding: 0 12px; border: 1px solid var(--line); border-radius: 12px; background: rgba(24, 18, 23, .86); color: var(--text); font: inherit; font-size: 12px; cursor: pointer; }
+.install-app-button svg { width: 15px; height: 15px; }
+.install-app-button:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+.install-app-help { max-width: 340px; margin: 8px 0 0; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: #21171c; color: var(--text); font-size: 12px; line-height: 1.5; }
+.access-language .install-app-help { position: absolute; right: 0; width: min(340px, calc(100vw - 40px)); }
+.onboarding-card .install-app { margin-top: 16px; }
 .language-switch { display: inline-flex; align-items: center; padding: 3px; border: 1px solid var(--line); border-radius: 12px; background: rgba(24, 18, 23, .86); }
 .language-switch button { min-width: 44px; min-height: 40px; border: 0; border-radius: 9px; background: transparent; color: var(--secondary); font: inherit; font-size: 12px; font-weight: 650; cursor: pointer; }
 .language-switch button[aria-pressed="true"] { background: rgba(255, 105, 88, .18); color: var(--text); }

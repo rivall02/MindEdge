@@ -16,6 +16,7 @@ import { PairingScreen } from './components/PairingScreen'
 import { LanguageSwitch } from './components/LanguageSwitch'
 import { RecoveryKeyPanel } from './components/RecoveryKeyPanel'
 import { NotificationSettings } from './components/NotificationSettings'
+import { InstallApp } from './components/InstallApp'
 import type { AccountSession } from './data/account-client'
 import type { PairedEndpoint } from './data/pairing-client'
 import { RelayClient, RelayClientError } from './data/relay-client'
@@ -293,7 +294,7 @@ export default function App() {
     return (
       <div className="app-shell access-shell" ref={root}>
         <SignalField />
-        <div className="access-language"><LanguageSwitch language={language} onChange={setLanguage} /></div>
+        <div className="access-language"><InstallApp language={language} /><LanguageSwitch language={language} onChange={setLanguage} /></div>
         <AccessScreen language={language} onSignedIn={setSession} onPreview={import.meta.env.DEV ? () => setSession('preview') : undefined} />
       </div>
     )
@@ -303,7 +304,7 @@ export default function App() {
     return (
       <div className="app-shell access-shell" ref={root}>
         <SignalField />
-        <div className="access-language"><LanguageSwitch language={language} onChange={setLanguage} /></div>
+        <div className="access-language"><InstallApp language={language} /><LanguageSwitch language={language} onChange={setLanguage} /></div>
         <PairingScreen
           language={language}
           session={session}
@@ -370,6 +371,7 @@ export default function App() {
             <li>{t('3. Review the report here. Test-agent controls are optional.')}</li>
           </ol>
           <p>{t('The connector sends reports manually in this build. Real coding-agent integration and remote phone access are not available yet.')}</p>
+          <InstallApp language={language} />
         </section>
 
         <div className="dashboard-grid">
