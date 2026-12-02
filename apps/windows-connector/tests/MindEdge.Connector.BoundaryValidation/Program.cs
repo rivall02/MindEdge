@@ -64,6 +64,51 @@ try
         "atomic state writes leave no temporary files",
         () => !Directory.EnumerateFiles(stateRoot, "*.tmp", SearchOption.TopDirectoryOnly).Any());
 
+    var guardStateRoot = Path.Combine(validationRoot, "resource-guard-state");
+    var commandInterpreter = Environment.GetEnvironmentVariable("ComSpec")
+        ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "cmd.exe");
+    var guardProcessStart = new System.Diagnostics.ProcessStartInfo
+    {
+        FileName = commandInterpreter,
+        UseShellExecute = false,
+        CreateNoWindow = true,
+    };
+    guardProcessStart.ArgumentList.Add("/d");
+    guardProcessStart.ArgumentList.Add("/c");
+    guardProcessStart.ArgumentList.Add("ping -t 127.0.0.1 > nul");
+    using (var guardProcess = System.Diagnostics.Process.Start(guardProcessStart)
+        ?? throw new InvalidOperationException("Could not start disposable resource-guard process."))
+    {
+        try
+        {
+            var adapterStore = new CliAdapterStore(guardStateRoot);
+            await adapterStore.ConfigureAsync("guard-project", "guard-adapter", commandInterpreter, []);
+            await adapterStore.ConfigureLimitsAsync("guard-project", "guard-adapter",
+                durationMinutes: 1, workingSetBytes: 4L * 1024 * 1024 * 1024, batteryPercent: 0,
+                cpuPercent: 100, networkBytes: 1_073_741_824, temperatureCelsius: 110);
+            var guardTaskStore = new AgentTaskStore(guardStateRoot);
+            await guardTaskStore.SaveAsync(new AgentTaskRecord("guard-task", "guard-project", "guard-agent",
+                "guard-adapter", guardProcess.Id, "running", DateTimeOffset.UtcNow.AddMinutes(-2),
+                DateTimeOffset.UtcNow, RequiresApprovalBeforeResume: false));
+
+            var guardEvents = await new ResourceGuard(guardTaskStore, adapterStore, new LifecycleController(guardTaskStore)).EnforceAsync();
+            var pausedGuardTask = await guardTaskStore.GetRequiredAsync("guard-task");
+            Check("resource breach pauses the process and requires approval before resume", () =>
+                guardEvents.Count == 1 && guardEvents[0].Action == "paused_waiting_for_approval" &&
+                guardEvents[0].RequiresApprovalBeforeResume && pausedGuardTask.State == "paused" &&
+                pausedGuardTask.RequiresApprovalBeforeResume);
+            Check("unsupported network and temperature telemetry are explicit in guard evidence", () =>
+                guardEvents[0].Evidence.Contains("network_bytes=unavailable", StringComparison.Ordinal) &&
+                guardEvents[0].Evidence.Contains("temperature=unavailable", StringComparison.Ordinal));
+        }
+        finally
+        {
+            try { if (!guardProcess.HasExited) guardProcess.Kill(entireProcessTree: true); }
+            catch (InvalidOperationException) { }
+            await guardProcess.WaitForExitAsync();
+        }
+    }
+
     var identityPath = Path.Combine(stateRoot, "device-identity.json");
     await File.WriteAllTextAsync(identityPath, "{\"schema_version\":999}");
     await RejectsAsync<LocalStateException>(
