@@ -75,12 +75,24 @@ test('revokes only endpoints in the authenticated account', async () => {
   auth.register('pwa_phone', recipientToken, 'account_one')
   auth.register('another_account', 'other_token_0123456789abcdef', 'account_two')
   await withServer(async (baseUrl) => {
+    const ticketResponse = await fetch(`${baseUrl}/v1/realtime-ticket`, {
+      method: 'POST',
+      headers: { authorization: `Bearer ${recipientToken}`, 'content-type': 'application/json' },
+      body: JSON.stringify({ cursor: 'empty' }),
+    })
+    assert.equal(ticketResponse.status, 201)
+    const { ticket } = await ticketResponse.json()
+    const socket = new WebSocket(`${baseUrl.replace('http:', 'ws:')}/v1/realtime?ticket=${encodeURIComponent(ticket)}`)
+    await nextSocketMessage(socket)
+    const closed = once(socket, 'close')
     const request = (endpointId) => fetch(`${baseUrl}/v1/endpoints/revoke`, {
       method: 'POST', headers: { authorization: `Bearer ${senderToken}`, 'content-type': 'application/json' },
       body: JSON.stringify({ endpoint_id: endpointId }),
     })
     assert.equal((await request('another_account')).status, 403)
     assert.equal((await request('pwa_phone')).status, 204)
+    const [code] = await closed
+    assert.equal(code, 1008)
     assert.equal(auth.authenticate(`Bearer ${recipientToken}`), null)
     assert.equal((await request('device_laptop')).status, 204)
     assert.equal(auth.authenticate(`Bearer ${senderToken}`), null)

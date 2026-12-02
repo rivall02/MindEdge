@@ -355,6 +355,7 @@ async function routeAuthenticated(
       return
     }
     await authenticator.revokeEndpoint?.(target)
+    realtime.revokeEndpoint(target)
     await audit.record({ event_type: 'endpoint_revoked', actor_type: 'endpoint', actor_id: endpointId, details: { target_endpoint: target, reason: 'local_disable' } })
     response.writeHead(204).end()
     return

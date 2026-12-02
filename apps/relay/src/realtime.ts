@@ -61,6 +61,14 @@ export class RealtimeHub {
     this.#broadcast(endpointId, { type: 'envelope_available', cursor })
   }
 
+  revokeEndpoint(endpointId: string): void {
+    for (const [ticket, record] of this.#tickets)
+      if (record.endpointId === endpointId) this.#tickets.delete(ticket)
+    for (const socket of this.#sockets.get(endpointId) ?? []) socket.close(1008, 'endpoint_revoked')
+    this.#sockets.delete(endpointId)
+    this.#cursors.delete(endpointId)
+  }
+
   async #upgrade(request: IncomingMessage, socket: Duplex, head: Buffer): Promise<void> {
     const url = new URL(request.url ?? '/', 'http://relay.local')
     if (url.pathname !== '/v1/realtime') return rejectUpgrade(socket, 404)
