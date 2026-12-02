@@ -6,7 +6,7 @@ MindEdge is an open-source personal intelligence platform built around user cont
 
 ## Current status
 
-The local vertical slice works: account verification, device pairing, encrypted project reports, bounded instructions, idempotency, and an emergency stop against the supplied test agent. A visual PWA, Node.js relay, versioned contracts, and .NET 10 Windows connector are in this repository. This is a development MVP, not a production service. Official coding-agent adapters, remote mobile deployment, installer, WebSocket, and independent security review remain open.
+The local vertical slice works: account verification, device pairing, encrypted project reports, bounded instructions, idempotency, and an emergency stop against the supplied test agent. A visual PWA, Node.js relay, versioned contracts, and .NET 10 Windows connector are in this repository. This is a development MVP, not a production service. Official coding-agent adapters, remote mobile deployment, signed installer, and independent security review remain open. Relay WebSocket updates have local tests but no mobile deployment validation.
 
 **Start here:** [Try the MindEdge MVP locally](docs/TRY_MVP.md).
 
@@ -18,6 +18,7 @@ The local vertical slice works: account verification, device pairing, encrypted 
 - [Threat model](.intro/docs/THREAT_MODEL.md)
 - [Implementation plan](.intro/docs/IMPLEMENTATION_PLAN.md)
 - [Open issues](docs/OPEN_ISSUES.md)
+- [Known limitations](docs/KNOWN_LIMITATIONS.md)
 - [Relay](apps/relay/README.md) and [Windows connector](apps/windows-connector/README.md)
 
 Contribution guidance is in [CONTRIBUTING.md](CONTRIBUTING.md); report vulnerabilities through [SECURITY.md](SECURITY.md). Licensed under Apache 2.0; see [LICENSE](LICENSE).
@@ -32,7 +33,7 @@ MindEdge adalah platform kecerdasan pribadi sumber terbuka yang menempatkan kend
 
 ## Status saat ini
 
-Alur lokal sudah berjalan: verifikasi akun, pairing perangkat, laporan proyek terenkripsi, instruksi dengan batasan, idempotensi, dan penghentian darurat pada agent uji yang disediakan. Repository ini berisi PWA visual, relay Node.js, kontrak berversi, dan connector Windows .NET 10. Ini masih MVP pengembangan, belum layanan produksi. Adapter resmi untuk agent coding, akses seluler jarak jauh, installer, WebSocket, dan audit keamanan independen masih terbuka.
+Alur lokal sudah berjalan: verifikasi akun, pairing perangkat, laporan proyek terenkripsi, instruksi dengan batasan, idempotensi, dan penghentian darurat pada agent uji yang disediakan. Repository ini berisi PWA visual, relay Node.js, kontrak berversi, dan connector Windows .NET 10. Ini masih MVP pengembangan, belum layanan produksi. Adapter resmi untuk agent coding, akses seluler jarak jauh, installer bertanda tangan, dan audit keamanan independen masih terbuka. Pembaruan WebSocket relay telah diuji secara lokal tetapi belum divalidasi pada deployment seluler.
 
 **Mulai di sini:** [Coba MVP MindEdge secara lokal](docs/TRY_MVP.md).
 
@@ -44,6 +45,7 @@ Alur lokal sudah berjalan: verifikasi akun, pairing perangkat, laporan proyek te
 - [Model ancaman](.intro/docs/THREAT_MODEL.md)
 - [Rencana implementasi](.intro/docs/IMPLEMENTATION_PLAN.md)
 - [Issue terbuka](docs/OPEN_ISSUES.md)
+- [Keterbatasan yang diketahui](docs/KNOWN_LIMITATIONS.md)
 - [Relay](apps/relay/README.md) dan [Connector Windows](apps/windows-connector/README.md)
 
 Panduan kontribusi ada di [CONTRIBUTING.md](CONTRIBUTING.md); laporkan celah keamanan melalui [SECURITY.md](SECURITY.md). Lisensi Apache 2.0 tersedia di [LICENSE](LICENSE).

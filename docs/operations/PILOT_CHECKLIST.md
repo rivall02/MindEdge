@@ -22,7 +22,7 @@ Status: preparation only. No supported-device pilot or independent accessibility
 
 Record raw timings, device/network conditions, failed cases, and remediation links. Repeat failed scenarios after fixes. The local vertical-slice test on 2026-12-02 measured **908 ms** for connector report generation, encrypted relay delivery, and read/decrypt on one Windows host. It excludes phone network, browser rendering, and user comprehension, so it does not satisfy the pilot's 30-second target.
 
-Before inviting external testers, publish the current known limitations, support contact/process, and responsible disclosure route. Those public-facing decisions and an independent security review are still pending.
+The current [known limitations](../KNOWN_LIMITATIONS.md), [support process](../../SUPPORT.md), and [private vulnerability reporting route](../../SECURITY.md) are published. An independent security review and supported-device pilot remain pending.
 
 ---
 
@@ -50,4 +50,4 @@ Status: persiapan saja. Pilot perangkat yang didukung dan tinjauan aksesibilitas
 
 Catat waktu mentah, kondisi perangkat/jaringan, kasus gagal, dan tautan perbaikan. Ulangi skenario yang gagal setelah diperbaiki. Tes vertical slice lokal pada 2026-12-02 mengukur **908 ms** untuk pembuatan laporan connector, pengiriman terenkripsi lewat relay, dan baca/dekripsi pada satu host Windows. Angka itu belum mencakup jaringan ponsel, render browser, atau pemahaman pengguna, sehingga belum memenuhi target pilot 30 detik.
 
-Sebelum mengundang penguji luar, terbitkan keterbatasan saat ini, jalur dukungan, dan proses pelaporan kerentanan. Keputusan untuk publik dan tinjauan keamanan independen masih tertunda.
+[Keterbatasan yang diketahui](../KNOWN_LIMITATIONS.md), [proses dukungan](../../SUPPORT.md), dan [jalur pelaporan kerentanan privat](../../SECURITY.md) kini telah dipublikasikan. Tinjauan keamanan independen dan pilot perangkat yang didukung masih tertunda.

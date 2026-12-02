@@ -8,7 +8,7 @@ MindEdge is pre-release and has no production-supported versions yet. Security r
 
 Do not open a public issue for a vulnerability that could expose credentials, private data, device control, encryption keys, or remote execution.
 
-Until a dedicated private security address is published, use GitHub private vulnerability reporting after the repository is published. If that channel is not available, contact the repository owner privately.
+Use [GitHub private vulnerability reporting](https://github.com/rivall02/MindEdge/security/advisories/new). This channel was enabled and verified on 2026-12-02. If it is unavailable, contact the repository owner privately; never put exploit details or secrets in a public issue.
 
 Include:
 
@@ -43,7 +43,7 @@ MindEdge masih pra-rilis dan belum memiliki versi yang didukung untuk produksi. 
 
 Jangan membuat issue publik untuk kerentanan yang dapat membuka kredensial, data privat, kendali perangkat, kunci enkripsi, atau eksekusi jarak jauh.
 
-Sebelum alamat keamanan privat tersedia, gunakan pelaporan kerentanan privat GitHub setelah repository dipublikasikan. Jika kanal itu tidak tersedia, hubungi pemilik repository secara pribadi.
+Gunakan [pelaporan kerentanan privat GitHub](https://github.com/rivall02/MindEdge/security/advisories/new). Kanal ini diaktifkan dan diverifikasi pada 2026-12-02. Jika tidak tersedia, hubungi pemilik repository secara pribadi; jangan tulis detail eksploitasi atau rahasia pada issue publik.
 
 Sertakan:
 
