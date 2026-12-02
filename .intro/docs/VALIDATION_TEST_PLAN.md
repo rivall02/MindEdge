@@ -97,6 +97,8 @@ Validate the riskiest assumptions before full implementation. Tests use disposab
 
 **Pass:** Target is unambiguous and approval rules match policy.
 
+Automated baseline: `npm run test:a11y --workspace @mindedge/pwa` runs desktop and 375 px mobile Chrome checks for serious/critical axe findings, keyboard reachability, bilingual and install help, horizontal overflow, dashboard approval history, and reduced motion. This baseline does not replace physical Android/iOS, screen-reader, zoom, or user-comprehension testing.
+
 ### V-13 — Managed/self-hosted conformance
 
 - Run the same protocol suite against both relay forms.
@@ -210,6 +212,8 @@ Uji online, terkunci, tidur, upaya wake, jaringan hilang, connector berhenti, pe
 Ukur apakah pengguna mengenali perangkat, proyek, state, pekerjaan berjalan, verifikasi, dan tindakan perlu dalam 30 detik; uji mulai, instruksi biasa, lanjut, persetujuan berisiko tinggi, serta Emergency Stop.
 
 **Lulus:** Target jelas dan aturan persetujuan sesuai kebijakan.
+
+Dasar otomatis: `npm run test:a11y --workspace @mindedge/pwa` menjalankan pemeriksaan Chrome desktop dan mobile 375 px untuk temuan axe serius/kritis, akses keyboard, bahasa dan bantuan pemasangan, overflow horizontal, riwayat persetujuan dashboard, serta pengurangan animasi. Dasar ini belum menggantikan pengujian Android/iOS nyata, pembaca layar, zoom, atau pemahaman pengguna.
 
 ### V-13 — Kepatuhan relay terkelola/mandiri
 

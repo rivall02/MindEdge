@@ -2,6 +2,8 @@
 
 Status: preparation only. No supported-device pilot or independent accessibility/privacy review has been completed.
 
+Automated Chrome coverage now checks the access screen and preview dashboard at desktop and 375 px mobile viewports, including axe serious/critical findings, keyboard focus, overflow, install help, bilingual copy, and reduced motion. Physical mobile platforms and assistive technologies remain required below.
+
 ## Test setup
 
 - Record Windows version, connector build, relay build and hosting mode, browser/PWA version, phone/tablet model and OS, and network type. Exclude account identifiers, pairing codes, tokens, project text, and report plaintext from shared evidence.
@@ -29,6 +31,8 @@ The current [known limitations](../KNOWN_LIMITATIONS.md), [support process](../.
 # Daftar periksa pilot MindEdge — Bahasa Indonesia
 
 Status: persiapan saja. Pilot perangkat yang didukung dan tinjauan aksesibilitas/privasi independen belum dilakukan.
+
+Cakupan Chrome otomatis kini memeriksa layar akses dan dashboard pratinjau pada viewport desktop dan mobile 375 px, termasuk temuan axe serius/kritis, fokus keyboard, overflow, bantuan pemasangan, teks dua bahasa, dan pengurangan animasi. Platform mobile dan teknologi bantu nyata tetap harus diuji sesuai daftar di bawah.
 
 ## Persiapan
 

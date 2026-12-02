@@ -8,6 +8,8 @@ coverage/
 
 # Dependencies
 node_modules/
+apps/pwa/test-results/
+apps/pwa/playwright-report/
 packages/*/node_modules/
 .dotnet/
 .dotnet-home/

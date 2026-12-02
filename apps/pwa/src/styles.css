@@ -399,7 +399,6 @@ main { grid-column: 2; min-width: 0; padding: 34px 48px 48px; }
   .topbar { padding-inline: 16px; }
   .topbar .brand > span:last-child, .topbar .sign-out-button span { display: none; }
   .topbar .sign-out-button { width: 40px; padding: 0; justify-content: center; }
-  .topbar .icon-button:first-of-type { display: none; }
   main { padding-inline: 16px; }
   .page-heading { margin-bottom: 22px; }
   .page-heading h1 { font-size: 28px; }
