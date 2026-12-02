@@ -9,6 +9,7 @@ import {
   Send,
   Plus,
   LogOut,
+  ShieldAlert,
 } from 'lucide-react'
 import { AccessScreen } from './components/AccessScreen'
 import { Brand } from './components/Brand'
@@ -45,6 +46,14 @@ function SignalField() {
   )
 }
 
+type ApprovalHistoryEntry = {
+  id: string
+  capability: CapabilityName
+  projectId: string
+  decidedAt: string
+  outcome: 'delivered' | 'denied' | 'failed'
+}
+
 export default function App() {
   const [language, setLanguage] = useState<Language>(initialLanguage)
   const t = (value: string) => translate(language, value)
@@ -62,6 +71,7 @@ export default function App() {
   const [instructionText, setInstructionText] = useState('')
   const [instructionState, setInstructionState] = useState<string | null>(null)
   const [wakeState, setWakeState] = useState<string | null>(null)
+  const [approvalHistory, setApprovalHistory] = useState<ApprovalHistoryEntry[]>([])
 
   const pairedEndpoint = pairedEndpoints.find((item) => item.clientEndpointId === selectedEndpointId) ?? pairedEndpoints[0] ?? null
 
@@ -238,6 +248,7 @@ export default function App() {
     if (!pairedEndpoint || !report) return
     const instructionId = `instruction_${crypto.randomUUID().replaceAll('-', '')}`
     const now = new Date()
+    const approvalHistoryId = crypto.randomUUID()
     const expiresAt = new Date(now.getTime() + 5 * 60_000).toISOString()
     setInstructionState('Waiting for biometric or device PIN approval…')
     try {
@@ -262,8 +273,12 @@ export default function App() {
         instruction_text: actionText, requested_capabilities: [capability], risk_level: 'high',
         idempotency_key: crypto.randomUUID().replaceAll('-', ''), created_at: now.toISOString(), expires_at: expiresAt,
       })
+      const historyEntry: ApprovalHistoryEntry = { id: approvalHistoryId, capability, projectId: report.project_id, decidedAt: now.toISOString(), outcome: 'delivered' }
+      setApprovalHistory((current) => [historyEntry, ...current].slice(0, 20))
       setInstructionState('Approved and delivered. Waiting for observed Windows state…')
     } catch (error) {
+      const historyEntry: ApprovalHistoryEntry = { id: approvalHistoryId, capability, projectId: report.project_id, decidedAt: new Date().toISOString(), outcome: error instanceof StepUpError ? 'denied' : 'failed' }
+      setApprovalHistory((current) => [historyEntry, ...current].slice(0, 20))
       setInstructionState(error instanceof StepUpError || error instanceof RelayClientError ? error.message : 'The action could not be approved.')
     }
   }
@@ -287,6 +302,7 @@ export default function App() {
     setSelectedEndpointId(null)
     setSelectedProjectId(null)
     setReports([])
+    setApprovalHistory([])
     void new ReportCache().clear().catch(() => { /* Local cache deletion is best-effort. */ })
   }
 
@@ -400,6 +416,11 @@ export default function App() {
 
             {projectReports.length > 0 && <section className="glass-card history-card reveal" aria-labelledby="history-title"><h2 id="history-title">{t('Report history')}</h2><ol className="report-history">{projectReports.slice(0, 20).map((item) => <li key={item.report_id}><time dateTime={item.generated_at}>{new Date(item.generated_at).toLocaleString(language === 'id' ? 'id-ID' : 'en-US')}</time><span>{t(item.task_state)}</span><span>{translateReportText(language, item.current_work)}</span></li>)}</ol></section>}
 
+            {report && (report.errors.length > 0 || report.required_user_action) && <section className="glass-card alert-inbox reveal" aria-labelledby="alert-inbox-title">
+              <div className="section-heading"><h2 id="alert-inbox-title"><ShieldAlert aria-hidden="true" />{t('Attention inbox')}</h2><span>{new Date(report.generated_at).toLocaleString(language === 'id' ? 'id-ID' : 'en-US')}</span></div>
+              <ul>{report.required_user_action && <li>{translateReportText(language, report.required_user_action)}</li>}{report.errors.map((error, index) => <li key={`${report.report_id}-error-${index}`}>{translateReportText(language, error)}</li>)}</ul>
+            </section>}
+
             <section className="glass-card evidence-card reveal" aria-label={t('Project evidence')}>
               <GlassReflection />
               <div><strong>{report ? report.recent_changes.length : '—'}</strong><span>{t('recent changes')}</span></div>
@@ -453,6 +474,13 @@ export default function App() {
               <h2>{t('Approval boundary')}</h2>
               <p>{t('PIN or biometric checking is local and experimental. The relay and connector do not yet verify cryptographic approval proof.')}</p>
               <span className="risk-label">{t('Experimental remote control')}</span>
+              <h3>{t('Approval history')}</h3>
+              {approvalHistory.length ? <ol className="approval-history">{approvalHistory.map((entry) => <li key={entry.id}>
+                <span>{t(entry.capability)}</span>
+                <strong>{t(entry.outcome)}</strong>
+                <time dateTime={entry.decidedAt}>{new Date(entry.decidedAt).toLocaleString(language === 'id' ? 'id-ID' : 'en-US')}</time>
+              </li>)}</ol> : <p>{t('No approval attempts in this session.')}</p>}
+              <small>{t('This session-only history is cleared when you sign out or reload.')}</small>
             </section>
 
             <section className="glass-card controls-card reveal">

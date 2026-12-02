@@ -290,6 +290,10 @@ main { grid-column: 2; min-width: 0; padding: 34px 48px 48px; }
 .success-text { color: var(--safe); }
 
 .activity-card { min-height: 252px; padding: 20px 22px; }
+.alert-inbox { padding: 20px 22px; }
+.alert-inbox h2 { display: inline-flex; align-items: center; gap: 8px; margin: 0; font-size: 17px; font-weight: 520; }
+.alert-inbox h2 svg { width: 18px; height: 18px; color: var(--red); }
+.alert-inbox ul { display: grid; gap: 9px; margin: 16px 0 0; padding-inline-start: 20px; color: var(--secondary); font-size: 13px; line-height: 1.5; }
 .instruction-card { padding: 20px 22px; }
 .instruction-card form { display: grid; grid-template-columns: minmax(0, 1fr) 110px; gap: 12px; margin-top: 18px; }
 .instruction-card textarea { min-height: 74px; resize: vertical; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: rgba(5,5,8,.44); color: var(--text); outline: none; }
@@ -326,6 +330,13 @@ main { grid-column: 2; min-width: 0; padding: 34px 48px 48px; }
 .notification-settings button { min-height: 44px; border: 1px solid var(--line); border-radius: 8px; background: rgba(255, 255, 255, 0.08); color: var(--text); cursor: pointer; }
 .notification-settings button:disabled { opacity: 0.5; cursor: default; }
 .approval-card p { max-width: 290px; margin-top: 16px; }
+.approval-card h3 { margin: 20px 0 0; font-size: 13px; font-weight: 600; }
+.approval-card > small { display: block; margin-top: 12px; color: var(--muted); line-height: 1.45; }
+.approval-history { display: grid; gap: 10px; max-height: 190px; overflow: auto; margin: 12px 0 0; padding: 0; list-style: none; }
+.approval-history li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px 10px; padding-bottom: 9px; border-bottom: 1px solid var(--line); font-size: 12px; }
+.approval-history span { overflow-wrap: anywhere; color: var(--text); }
+.approval-history strong { color: var(--secondary); font-weight: 550; }
+.approval-history time { grid-column: 1 / -1; color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
 .risk-label { display: block; margin-top: 17px; color: #ff7765; font-size: 12px; }
 .button-row { margin-top: 19px; }
 .primary-button, .secondary-button, .control-button { min-height: 46px; border-radius: 10px; cursor: pointer; }
@@ -382,6 +393,7 @@ main { grid-column: 2; min-width: 0; padding: 34px 48px 48px; }
 }
 
 @media (max-width: 520px) {
+  .access-language { position: relative; top: auto; right: auto; width: calc(100% - 24px); margin: 12px auto 0; justify-content: flex-end; }
   .device-picker-mobile { align-items: stretch; }
   .device-picker-mobile button { font-size: 12px; }
   .topbar { padding-inline: 16px; }
@@ -406,7 +418,7 @@ main { grid-column: 2; min-width: 0; padding: 34px 48px 48px; }
   .secondary-button { width: 92px; }
   .blob-a { right: -90vw; top: -40vw; }
   .blob-b { left: -80vw; bottom: -20vw; }
-  .access-layout { width: calc(100% - 24px); padding-top: 24px; }
+  .access-layout { width: calc(100% - 24px); padding-top: 12px; }
   .access-context > p, .access-assurance { font-size: 12px; }
   .access-card { padding: 22px 18px; }
   .instruction-card form { grid-template-columns: 1fr; }
