@@ -405,7 +405,9 @@ async function routeAuthenticated(
       await audit.record({ event_type: 'control_action', actor_type: 'endpoint', actor_id: endpointId, client_ip: anonymousIp, details: { message_class: stored.message_type_class, recipient_endpoint_id: stored.recipient_endpoint_id } })
     }
     if (stored.message_type_class === 'approval') {
-      await notifications?.notify({ endpointId: stored.recipient_endpoint_id, kind: 'attention_required' })
+      if (notifications) void Promise.resolve()
+        .then(() => notifications.notify({ endpointId: stored.recipient_endpoint_id, kind: 'attention_required' }))
+        .catch(() => { console.warn('Generic notification delivery failed.') })
     }
     writeJson(response, 202, { message_id: stored.message_id })
     return

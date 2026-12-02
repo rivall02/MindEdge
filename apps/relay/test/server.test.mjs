@@ -58,6 +58,17 @@ test('authenticates sender, routes to recipient, and supports recipient deletion
   })
 })
 
+test('stalled notification delivery cannot block an encrypted approval receipt', { timeout: 3_000 }, async () => {
+  await withServer(async (baseUrl) => {
+    const response = await fetch(`${baseUrl}/v1/messages`, {
+      method: 'POST',
+      headers: { authorization: `Bearer ${senderToken}`, 'content-type': 'application/json' },
+      body: JSON.stringify(envelope({ message_id: 'message_approval_01', message_type_class: 'approval', expires_at: '2026-11-30T04:40:00.000Z' })),
+    })
+    assert.equal(response.status, 202)
+  }, { notifications: { notify: () => new Promise(() => {}) } })
+})
+
 test('revokes only endpoints in the authenticated account', async () => {
   const auth = new EndpointAuthenticator()
   auth.register('device_laptop', senderToken, 'account_one')
