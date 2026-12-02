@@ -93,18 +93,15 @@ const server = createRelayServer({
 })
 const port = Number(process.env.PORT ?? 8787)
 const host = process.env.HOST ?? '127.0.0.1'
-const monitor = operationalAlerts
-  ? new RelayOperationalMonitor(store, operationalAlerts, rateLimiter instanceof PostgresRateLimiter ? rateLimiter : undefined)
-  : undefined
+const monitor = new RelayOperationalMonitor(store, operationalAlerts ?? { notify() { /* Maintenance still runs without an alert sink. */ } },
+  rateLimiter instanceof PostgresRateLimiter ? rateLimiter : undefined)
 const monitorIntervalMs = parseMonitorInterval(process.env.MINDEDGE_OPERATOR_HEALTH_INTERVAL_MS)
 let monitorTimer: NodeJS.Timeout | undefined
 server.listen(port, host, () => {
   console.log(`MindEdge relay listening on http://${host}:${port}`)
-  if (monitor) {
-    void monitor.sample()
-    monitorTimer = setInterval(() => void monitor.sample(), monitorIntervalMs)
-    monitorTimer.unref()
-  }
+  void monitor.sample().catch(() => console.error('Relay maintenance failed.'))
+  monitorTimer = setInterval(() => void monitor.sample().catch(() => console.error('Relay maintenance failed.')), monitorIntervalMs)
+  monitorTimer.unref()
 })
 
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
