@@ -10,6 +10,7 @@ type RealtimeStore = RelayStore | AsyncRelayStore
 
 interface TicketRecord {
   endpointId: string
+  accountId: string | null
   cursor: string
   expiresAt: number
 }
@@ -17,6 +18,7 @@ interface TicketRecord {
 interface LiveSocket extends WebSocket {
   isAlive: boolean
   endpointId: string
+  accountId: string | null
 }
 
 export class RealtimeHub {
@@ -27,7 +29,7 @@ export class RealtimeHub {
   #heartbeat?: NodeJS.Timeout
   readonly #cursors = new Map<string, string>()
 
-  constructor(store: RealtimeStore) {
+  constructor(store: RealtimeStore, readonly accountForEndpoint: (endpointId: string) => string | null | Promise<string | null> = () => null) {
     this.#store = store
   }
 
@@ -45,7 +47,7 @@ export class RealtimeHub {
     const ticket = randomBytes(32).toString('base64url')
     const expiresAt = Date.now() + 60_000
     const cursor = clientCursor ?? await this.cursorFor(endpointId)
-    this.#tickets.set(hash(ticket), { endpointId, cursor, expiresAt })
+    this.#tickets.set(hash(ticket), { endpointId, accountId: await this.accountForEndpoint(endpointId), cursor, expiresAt })
     this.#purgeTickets()
     return { ticket, expiresAt: new Date(expiresAt).toISOString() }
   }
@@ -69,6 +71,13 @@ export class RealtimeHub {
     this.#cursors.delete(endpointId)
   }
 
+  revokeAccount(accountId: string): void {
+    for (const [ticket, record] of this.#tickets)
+      if (record.accountId === accountId) this.#tickets.delete(ticket)
+    for (const [endpointId, sockets] of this.#sockets)
+      if ([...sockets].some((socket) => socket.accountId === accountId)) this.revokeEndpoint(endpointId)
+  }
+
   async #upgrade(request: IncomingMessage, socket: Duplex, head: Buffer): Promise<void> {
     const url = new URL(request.url ?? '/', 'http://relay.local')
     if (url.pathname !== '/v1/realtime') return rejectUpgrade(socket, 404)
@@ -81,6 +90,7 @@ export class RealtimeHub {
       const live = plainSocket as LiveSocket
       live.isAlive = true
       live.endpointId = record.endpointId
+      live.accountId = record.accountId
       live.on('pong', () => { live.isAlive = true })
       live.on('close', () => this.#remove(live))
       const endpointSockets = this.#sockets.get(record.endpointId) ?? new Set<LiveSocket>()

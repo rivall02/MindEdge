@@ -93,7 +93,7 @@ export interface WakeSink {
 export function createRelayServer(options: RelayServerOptions): Server {
   const syncLimiter = new FixedWindowRateLimiter()
   const audit: AuditLog = options.auditLog ?? new NullAuditLog()
-  const realtime = new RealtimeHub(options.store)
+  const realtime = new RealtimeHub(options.store, (endpointId) => options.authenticator.accountForEndpoint(endpointId))
   async function enforceQuota(scopeKey: string, limit: number, windowMs: number, actorType: 'ip' | 'account' | 'endpoint', actorId: string, response: ServerResponse, path: string): Promise<boolean> {
     const allowed = options.rateLimiter
       ? await options.rateLimiter.take(scopeKey, limit, windowMs)
@@ -128,7 +128,7 @@ export function createRelayServer(options: RelayServerOptions): Server {
 
     try {
       if (!await enforceQuota(scopeKey, limit, windowMs, 'ip', anonymous, response, path)) return
-      if (await routePublic(request, response, options, clientIp, audit, enforceQuota)) return
+      if (await routePublic(request, response, options, clientIp, audit, enforceQuota, realtime)) return
 
       // Authenticator may be sync or async — await handles both.
       const endpointId = await options.authenticator.authenticate(request.headers.authorization)
@@ -200,6 +200,7 @@ async function routePublic(
   clientIp: string,
   audit: AuditLog,
   enforceQuota: (scopeKey: string, limit: number, windowMs: number, actorType: 'ip' | 'account' | 'endpoint', actorId: string, response: ServerResponse, path: string) => Promise<boolean>,
+  realtime: RealtimeHub,
 ): Promise<boolean> {
   const path = new URL(request.url ?? '/', 'http://relay.local').pathname
   const anonymous = anonymiseIp(clientIp)
@@ -258,6 +259,7 @@ async function routePublic(
     const accountId = accounts instanceof AccountService
       ? await accounts.recoverAccount(requireString(body.token), requireString(body.password))
       : (await accounts.completeRecovery(requireString(body.token), requireString(body.password))).accountId
+    realtime.revokeAccount(accountId)
     await audit.record({ event_type: 'recovery_completed', actor_type: 'ip', client_ip: anonymous })
     await audit.record({ event_type: 'endpoint_revoked', actor_type: 'account', actor_id: accountId, client_ip: anonymous, details: { reason: 'account_recovery' } })
     response.writeHead(204).end()

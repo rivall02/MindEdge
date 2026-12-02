@@ -106,7 +106,7 @@ This threat model covers the personal-account MVP: PWA (TypeScript/React), manag
 - Independent third-party cryptographic and penetration review must be commissioned prior to production release.
 - SEC-05: WebAuthn proof is not cryptographically bound to the approval envelope or verified by the relay/connector.
 - SEC-06: `pair-confirm` does not show a claimant fingerprint for comparison with the PWA. A stolen one-time QR could be claimed before the intended client and then confirmed by an unsuspecting user.
-- Local endpoint disable closes its relay socket and revokes HTTP credentials after successful relay contact. Account recovery revokes credentials, but open realtime sockets after recovery still need explicit invalidation review.
+- Local endpoint disable and account recovery close matching realtime sockets and revoke HTTP credentials. Realtime closure has relay integration coverage; independently review races with concurrent upgrades and multiple relay instances.
 
 ## Review gates
 
@@ -180,7 +180,7 @@ Penyerang akun jarak jauh, operator relay jahat/disusupi, penyerang jaringan, ko
 
 ## Risiko tersisa dan kebutuhan audit
 
-Endpoint yang disusupi dapat membuka plaintext yang tersedia di sana; serangan side-channel OS/perangkat keras terhadap DPAPI/Web Crypto; berhenti paksa tidak menjamin konsistensi berkas agent; dukungan wake bervariasi; metadata endpoint, ukuran, dan waktu masih terlihat operator relay. SEC-05 (bukti WebAuthn belum diverifikasi secara kriptografis) dan SEC-06 (fingerprint pengklaim QR belum dibandingkan saat `pair-confirm`) belum diperbaiki. Pencabutan lokal menutup socket realtime dan kredensial HTTP setelah relay terjangkau; socket realtime yang sudah terbuka ketika pemulihan akun masih perlu tinjauan pencabutan khusus. Audit kriptografi dan penetration test pihak ketiga diperlukan sebelum rilis produksi.
+Endpoint yang disusupi dapat membuka plaintext yang tersedia di sana; serangan side-channel OS/perangkat keras terhadap DPAPI/Web Crypto; berhenti paksa tidak menjamin konsistensi berkas agent; dukungan wake bervariasi; metadata endpoint, ukuran, dan waktu masih terlihat operator relay. SEC-05 (bukti WebAuthn belum diverifikasi secara kriptografis) dan SEC-06 (fingerprint pengklaim QR belum dibandingkan saat `pair-confirm`) belum diperbaiki. Pencabutan lokal dan pemulihan akun menutup socket realtime yang cocok serta kredensial HTTP; kasus race saat upgrade bersamaan dan banyak instans relay masih perlu audit independen. Audit kriptografi dan penetration test pihak ketiga diperlukan sebelum rilis produksi.
 
 ## Gerbang tinjauan
 

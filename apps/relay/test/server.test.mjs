@@ -242,6 +242,16 @@ test('completes provider-backed verification, recovery revocation, and re-pairin
     assert.equal(typeof clientCredentials.clientToken, 'string')
     assert.equal(clientCredentials.deviceToken, undefined)
 
+    const realtimeTicket = await fetch(`${baseUrl}/v1/realtime-ticket`, {
+      method: 'POST', headers: { authorization: `Bearer ${clientCredentials.clientToken}`, 'content-type': 'application/json' },
+      body: JSON.stringify({ cursor: 'empty' }),
+    })
+    assert.equal(realtimeTicket.status, 201)
+    const { ticket: activeTicket } = await realtimeTicket.json()
+    const realtimeSocket = new WebSocket(`${baseUrl.replace('http:', 'ws:')}/v1/realtime?ticket=${encodeURIComponent(activeTicket)}`)
+    await nextSocketMessage(realtimeSocket)
+    const socketClosed = once(realtimeSocket, 'close')
+
     await fetch(`${baseUrl}/v1/recovery`, {
       method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: 'rhys@example.com' }),
     })
@@ -250,6 +260,7 @@ test('completes provider-backed verification, recovery revocation, and re-pairin
       method: 'POST', headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ token: recoveryToken, password: 'a-new-strong-password-456' }),
     })).status, 204)
+    assert.equal((await socketClosed)[0], 1008)
     assert.equal(endpointAuth.authenticate(`Bearer ${deviceCredentials.deviceToken}`), null)
     assert.equal(endpointAuth.authenticate(`Bearer ${clientCredentials.clientToken}`), null)
 
