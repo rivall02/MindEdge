@@ -38,18 +38,24 @@ export class PostgresAccountStore {
     const verificationToken = createToken()
     const expiresAt = new Date(this.#clock.now().getTime() + verificationLifetimeMs).toISOString()
 
-    await withTransaction(this.#db, async (client) => {
-      await client.query(
-        `INSERT INTO accounts (account_id, email, password_salt, password_hash, verified, security_version, created_at, updated_at)
-         VALUES ($1, $2, $3, $4, FALSE, 1, NOW(), NOW());`,
-        [accountId, normalizedEmail, salt.toString('base64url'), passwordHash.toString('base64url')]
-      )
-      await client.query(
-        `INSERT INTO account_tokens (token, token_type, account_id, security_version, expires_at, created_at)
-         VALUES ($1, 'verification', $2, 1, $3, NOW());`,
-        [verificationToken, accountId, expiresAt]
-      )
-    })
+    try {
+      await withTransaction(this.#db, async (client) => {
+        await client.query(
+          `INSERT INTO accounts (account_id, email, password_salt, password_hash, verified, security_version, created_at, updated_at)
+           VALUES ($1, $2, $3, $4, FALSE, 1, NOW(), NOW());`,
+          [accountId, normalizedEmail, salt.toString('base64url'), passwordHash.toString('base64url')]
+        )
+        await client.query(
+          `INSERT INTO account_tokens (token, token_type, account_id, security_version, expires_at, created_at)
+           VALUES ($1, 'verification', $2, 1, $3, NOW());`,
+          [verificationToken, accountId, expiresAt]
+        )
+      })
+    } catch (error) {
+      // A concurrent registration can pass the lookup above; the unique email constraint decides.
+      if ((error as { code?: string }).code === '23505') throw new AccountConflictError()
+      throw error
+    }
 
     return { accountId, verificationToken }
   }
@@ -155,7 +161,8 @@ export class PostgresAccountStore {
     return withTransaction(this.#db, async (client) => {
       const tokenRes = await client.query<{ account_id: string; security_version: number }>(
         `SELECT account_id, security_version FROM account_tokens
-         WHERE token = $1 AND token_type = 'recovery' AND expires_at > $2;`,
+         WHERE token = $1 AND token_type = 'recovery' AND expires_at > $2
+         FOR UPDATE;`,
         [token, nowIso]
       )
       if (tokenRes.rows.length === 0) throw new AuthenticationError()
