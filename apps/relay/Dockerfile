@@ -3,6 +3,7 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 COPY packages/contracts/package.json packages/contracts/package.json
 COPY packages/crypto/package.json packages/crypto/package.json
+COPY packages/memory/package.json packages/memory/package.json
 COPY apps/relay/package.json apps/relay/package.json
 COPY apps/pwa/package.json apps/pwa/package.json
 RUN npm ci --ignore-scripts
