@@ -3,6 +3,7 @@ import { defineConfig, devices } from '@playwright/test'
 export default defineConfig({
   testDir: './test',
   fullyParallel: true,
+  workers: 2, // more workers starve the dev server and time out the axe scans
   forbidOnly: true,
   retries: 0,
   reporter: 'line',

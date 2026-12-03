@@ -75,6 +75,7 @@ This log separates established founder direction, proposals, assumptions, and op
 | PR-012 | Use C#/.NET for the Windows Connector and TypeScript for the PWA and modular relay/control plane, gated by a thin vertical validation. | Recommended | Best fit for Windows integration, shared web contracts, and self-hosting |
 | PR-013 | Use PostgreSQL for metadata and short-retention ciphertext initially; avoid brokers, microservices, graph/vector databases, and orchestration platforms until measured need. | Recommended | Minimize early operational complexity |
 | PR-014 | Use versioned JSON Schema as the initial cross-language contract format. | Recommended | Human-readable, language-neutral, and testable |
+| PR-015 | Follow the phase order in `docs/PRODUCT_PLAN.md`: CMMC shell, trusted foundation, pilot, memory, intelligence, self-improvement, then further modules. | Approved (DR-002) | Running memory alongside the pilot changes the roadmap order |
 
 ## Open decisions
 
@@ -106,6 +107,18 @@ This log separates established founder direction, proposals, assumptions, and op
 - **Rationale:** Why was it selected?
 - **Consequences:** Benefits, costs, risks, and follow-up work.
 - **Related documents:** Links to affected documentation.
+
+### DR-002 — Phase order, local encrypted memory, and development dependency
+
+- **Date:** 2026-12-03
+- **Status:** Approved by delegation. The founder asked the agent to decide what is best and start work; the founder may revise any item.
+- **Owner:** Founder
+- **Context:** The build covered only the remote agent monitor, not the CMMC and memory concepts.
+- **Options considered:** Pilot first as in the roadmap; memory alongside the foundation work. Memory in the relay; memory only on the client.
+- **Decision:** Follow `docs/PRODUCT_PLAN.md`; build phase 4 memory before the pilot without changing the relay protocol. Store memory only in the browser, encrypted with a key derived from a user passphrase (PBKDF2-SHA-256, 600,000 iterations, AES-256-GCM). Add PGlite (Apache-2.0) as a relay development dependency. Keep the model provider undecided until phase 5, provider-neutral with a local model as the first candidate.
+- **Rationale:** Memory is central to the product concept; client-only storage adds no new relay data.
+- **Consequences:** Memory does not sync between devices and is lost if browser data is cleared or the passphrase is forgotten. The vault design needs to be included in the independent security review. OD-008 is only partly resolved.
+- **Related documents:** `docs/PRODUCT_PLAN.md`, `docs/KNOWN_LIMITATIONS.md`, `docs/security-review/INDEPENDENT_SECURITY_REVIEW_BRIEF.md`.
 
 ### DR-001 — MVP direction and validation approval
 
@@ -198,6 +211,7 @@ Catatan ini memisahkan arah yang ditetapkan pendiri, usulan, asumsi, dan keputus
 | PR-012 | Gunakan C#/.NET untuk connector dan TypeScript untuk PWA/relay modular dengan gerbang validasi vertikal. | Direkomendasikan | Cocok untuk Windows, kontrak web, self-hosting |
 | PR-013 | Gunakan PostgreSQL untuk metadata/ciphertext retensi singkat; tunda broker, microservice, graf/vektor, dan orkestrasi sampai terukur. | Direkomendasikan | Minimalkan kompleksitas operasi awal |
 | PR-014 | Gunakan JSON Schema berversi sebagai kontrak lintas bahasa awal. | Direkomendasikan | Mudah dibaca, netral bahasa, dapat diuji |
+| PR-015 | Ikuti urutan fase di `docs/PRODUCT_PLAN.md`: kerangka CMMC, fondasi tepercaya, pilot, memori, kecerdasan, perbaikan diri, lalu modul lain. | Disetujui (DR-002) | Memajukan memori sejajar pilot mengubah urutan roadmap |
 
 ## Keputusan yang masih terbuka saat catatan dibuat
 

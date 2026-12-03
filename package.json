@@ -7,7 +7,7 @@
     "packages/*"
   ],
   "scripts": {
-    "build": "npm run build --workspaces --if-present",
+    "build": "npm run build --workspace @mindedge/contracts --workspace @mindedge/crypto --workspace @mindedge/memory --workspace @mindedge/relay --workspace @mindedge/pwa",
     "test": "npm run test --workspaces --if-present",
     "test:contracts": "npm run test --workspace @mindedge/contracts",
     "test:dotnet": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/test-dotnet.ps1",

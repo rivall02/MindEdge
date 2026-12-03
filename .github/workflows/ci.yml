@@ -1,0 +1,66 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  node:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: mindedge
+          POSTGRES_PASSWORD: ci-only-password
+          POSTGRES_DB: mindedge
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U mindedge"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm test
+        env:
+          # Disposable service database; enables the real-server concurrency run.
+          MINDEDGE_TEST_DATABASE_URL: postgres://mindedge:ci-only-password@127.0.0.1:5432/mindedge
+
+  relay-image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -f apps/relay/Dockerfile .
+
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - run: npm ci
+      - run: npm run test:e2e
+      - run: npm run test:dotnet
+      # cmd keeps PowerShell 7 module paths away from the Windows PowerShell 5.1 test script.
+      - run: npm run test:connector
+        shell: cmd
