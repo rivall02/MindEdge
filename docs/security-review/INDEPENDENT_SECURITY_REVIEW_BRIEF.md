@@ -119,3 +119,11 @@ Auditor diminta memeriksa secara khusus:
 | SEC-04 | Persetujuan audit independen | Eksternal | Penilaian resmi oleh pihak ketiga bersertifikasi. | Terbuka | Brief siap; kontrak audit memerlukan keterlibatan pendiri. |
 | SEC-05 | Pengikatan persetujuan WebAuthn | Tinggi | PWA membuat kredensial WebAuthn lokal, tetapi persetujuan ke connector belum diikat secara kriptografis pada tanda tangannya. | Terbuka | Verifikasi assertion/challenge di server dan ikat hasilnya pada tindakan, akun, target, serta kedaluwarsa sebelum kontrol jarak jauh berisiko tinggi dianggap aman. |
 | SEC-06 | Autentikasi ID envelope | Tinggi | AAD awal tidak memuat `message_id`, sehingga relay dapat mengganti label ID ciphertext. | Diperbaiki pada MVP lokal; menunggu audit luar | Ikat ID pesan pada AAD TypeScript/.NET; tes regresi dan E2E lintas runtime lulus. Envelope lama tidak kompatibel. |
+
+---
+
+## Addendum 2026-12-03: client memory vault
+
+Added after this brief was written and in scope for review: `packages/memory/src/vault.ts` and `apps/pwa/src/data/memory-store.ts`. PBKDF2-SHA-256 (600,000 iterations, 16-byte random salt), AES-256-GCM with a random 12-byte IV per save, additional data binding account and revision. The derived key is non-extractable and held in memory only. Questions: passphrase strength policy, offline guessing of a copied vault, rollback to an older complete vault (not detected), script injection while unlocked, and secret-filter bypass.
+
+**Tambahan (Bahasa Indonesia):** brankas memori di klien kini termasuk cakupan tinjauan. Perhatikan kekuatan frasa sandi, tebakan luring pada salinan brankas, pengembalian ke brankas lama (tidak terdeteksi), injeksi skrip saat terbuka, dan celah filter rahasia.
