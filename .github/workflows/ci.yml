@@ -61,4 +61,6 @@ jobs:
       - run: npm ci
       - run: npm run test:e2e
       - run: npm run test:dotnet
+      # cmd keeps PowerShell 7 module paths away from the Windows PowerShell 5.1 test script.
       - run: npm run test:connector
+        shell: cmd
